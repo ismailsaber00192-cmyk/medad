@@ -1145,6 +1145,52 @@ async function exportVideo(){
   toast('نزل الفيديو ('+ext.toUpperCase()+')');
 }
 
+
+/* ============================ OCR (lazy) ============================ */
+let ocrWorker=null, ocrLoading=false;
+function loadScript(src){
+  return new Promise((res,rej)=>{
+    const sc=document.createElement('script'); sc.src=src; sc.async=true;
+    sc.onload=res; sc.onerror=()=>rej(new Error('failed '+src));
+    document.head.appendChild(sc);
+  });
+}
+async function ensureOcr(){
+  if(ocrWorker) return ocrWorker;
+  if(ocrLoading) throw new Error('busy');
+  ocrLoading=true;
+  const note=$('ocrNote');
+  try{
+    if(!window.Tesseract){ if(note) note.textContent='بنزّل محرّك القراءة (~10 ميجا، مرة واحدة)…'; await loadScript('ocr/tesseract.min.js'); }
+    if(note) note.textContent='بحمّل النموذج العربي…';
+    ocrWorker = await Tesseract.createWorker('ara', 1, {
+      workerPath: 'ocr/worker.min.js',
+      corePath: 'ocr/tesseract-core-simd.wasm.js',
+      langPath: 'ocr',
+      workerBlobURL: false
+    });
+    if(note) note.textContent='المحرّك جاهز — ارفع صورة.';
+    return ocrWorker;
+  } finally { ocrLoading=false; }
+}
+async function runOcr(file){
+  const note=$('ocrNote');
+  try{
+    const w=await ensureOcr();
+    if(note) note.textContent='بقرأ الصورة…';
+    const url=URL.createObjectURL(file);
+    const {data}=await w.recognize(url);
+    URL.revokeObjectURL(url);
+    const txt=(data.text||'').trim();
+    $('ocrOut').value=txt;
+    if(note) note.textContent = txt ? 'خلصت — راجع النص قبل ما تستخدمه.' : 'مفيش نص واضح في الصورة.';
+    toast('القراءة خلصت');
+  }catch(e){
+    if(note) note.textContent='القراءة مش متاحة دلوقتي ('+(e.message||'خطأ')+').';
+    toast('OCR وقع');
+  }
+}
+
 /* ============================ UI ============================ */
 function $(id){ return document.getElementById(id); }
 function ar(n){ return String(n).replace(/[0-9]/g,'٠١٢٣٤٥٦٧٨٩'[+arguments[0]]); }
@@ -1298,6 +1344,8 @@ function init(){
     rd.readAsDataURL(f);
   });
   if($('bgClear')) $('bgClear').onclick=()=>{ BGIMG=null; const p=$('palette'); if(p) p.innerHTML=''; render(); toast('اتمسحت'); };
+  if($('ocrFile')) $('ocrFile').addEventListener('change', e=>{ const f=e.target.files[0]; if(f) runOcr(f); });
+  if($('ocrUse')) $('ocrUse').onclick=()=>{ const v=($('ocrOut').value||'').trim(); if(!v){ toast('مفيش نص'); return; } S.text=v; S.lines=[]; pushHistory(); activeTab='design'; syncUI(); render(); toast('اتحط في المحرر'); };
   if($('genBtn')) $('genBtn').onclick=runGenerator;
   if($('calBuild')) $('calBuild').onclick=buildMonth;
   if($('calCsv')) $('calCsv').onclick=calCsv;

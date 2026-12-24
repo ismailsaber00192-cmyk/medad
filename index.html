@@ -267,6 +267,15 @@ body.light .dock{background:linear-gradient(180deg,rgba(244,241,234,0),rgba(244,
 
   <div class="panel" id="panel-library" hidden>
     <div class="card">
+      <div class="lbl"><b>اقرأ نص من صورة (OCR)</b><i>عربي — يتحمّل أول استخدام بس</i></div>
+      <div class="row">
+        <label class="filelabel chip" style="display:inline-block">ارفع صورة فيها نص<input type="file" id="ocrFile" accept="image/*" hidden></label>
+        <button class="chip" id="ocrUse">حط النص في المحرر</button>
+      </div>
+      <textarea id="ocrOut" rows="4" placeholder="النص اللي اتقرأ هيظهر هنا" style="margin-top:8px"></textarea>
+      <p class="foot" id="ocrNote">مفيش رفع لأي سيرفر — القراءة بتحصل على جهازك.</p>
+    </div>
+    <div class="card">
       <div class="lbl"><b>بنك الاقتباسات</b><i id="bankCount"></i></div>
       <input type="text" id="qsearch" placeholder="ابحث في الاقتباسات…">
       <div class="row" id="qcats" style="margin-top:8px"></div>
@@ -315,6 +324,6 @@ body.light .dock{background:linear-gradient(180deg,rgba(244,241,234,0),rgba(244,
   </div></div>
 </div>
 <div class="toast" id="toast"></div>
-<script src="app.js?v=1798155496"></script>
+<script src="app.js?v=1798155577"></script>
 </body>
 </html>
