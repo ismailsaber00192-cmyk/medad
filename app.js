@@ -85,7 +85,7 @@ const DEF = {
   tpl:'white', preset:'classic', font:'aref',
   size:'sq',
   scale:100, leading:1.42, align:'center',
-  kind:'quote', attrib:'',
+  kind:'quote', attrib:'', orn2:'none',
   hl:{ on:true, line:-1, shape:'swipe', color:'auto', alpha:0.85 },
   col:{ bg1:null, bg2:null, card:null, text:null, name:null, handle:null, accent:null },
   scope:'design',
@@ -180,6 +180,52 @@ function rr(ctx,x,y,w,h,r){
   ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
   ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
 }
+const ORNAMENTS=[
+  {id:'none',   label:'بدون'},
+  {id:'corners',label:'أركان'},
+  {id:'divider',label:'فاصل'},
+  {id:'arch',   label:'قوس'},
+  {id:'dots',   label:'نقاط'}
+];
+function drawOrn2(ctx, W, H, area, quoteY, qs){
+  const kind=S.orn2||'none'; if(kind==='none') return;
+  const col=C('accent')||'#D4AF5F';
+  const A = area || {x:W*0.06,y:H*0.06,w:W*0.88,h:H*0.88};
+  const m=Math.min(A.w,A.h);
+  ctx.save(); ctx.strokeStyle=col; ctx.fillStyle=col; ctx.globalAlpha=.6;
+  ctx.lineWidth=Math.max(1.5, m*0.0035);
+  const pad=m*0.05, len=m*0.07;
+  if(kind==='corners'){
+    const pts=[[A.x+pad,A.y+pad,1,1],[A.x+A.w-pad,A.y+pad,-1,1],[A.x+pad,A.y+A.h-pad,1,-1],[A.x+A.w-pad,A.y+A.h-pad,-1,-1]];
+    pts.forEach(([x,y,sx,sy])=>{
+      ctx.beginPath(); ctx.moveTo(x+sx*len,y); ctx.lineTo(x,y); ctx.lineTo(x,y+sy*len); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x+sx*len*0.55, y+sy*len*0.55, len*0.11, 0, 7); ctx.fill();
+    });
+  } else if(kind==='divider'){
+    const yy = (quoteY!==undefined ? quoteY - (qs||m*0.05)*0.45 : A.y + A.h*0.5);
+    const w=m*0.20;
+    ctx.beginPath(); ctx.moveTo(A.x+A.w/2-w,yy); ctx.lineTo(A.x+A.w/2-w*0.16,yy);
+    ctx.moveTo(A.x+A.w/2+w*0.16,yy); ctx.lineTo(A.x+A.w/2+w,yy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(A.x+A.w/2,yy-w*0.07); ctx.lineTo(A.x+A.w/2+w*0.07,yy);
+    ctx.lineTo(A.x+A.w/2,yy+w*0.07); ctx.lineTo(A.x+A.w/2-w*0.07,yy); ctx.closePath(); ctx.fill();
+  } else if(kind==='arch'){
+    const r=m*0.15, cy=A.y+m*0.10;
+    ctx.beginPath(); ctx.arc(A.x+A.w/2, cy, r, Math.PI*1.05, Math.PI*1.95); ctx.stroke();
+    ctx.globalAlpha=.3; ctx.beginPath(); ctx.arc(A.x+A.w/2, cy, r*1.12, Math.PI*1.08, Math.PI*1.92); ctx.stroke();
+  } else if(kind==='dots'){
+    ctx.globalAlpha=.30;
+    const step=m*0.032, r=m*0.0042;
+    for(let y=A.y+pad*0.6; y<A.y+A.h-pad*0.6; y+=step){
+      for(let x=A.x+pad*0.6; x<A.x+A.w-pad*0.6; x+=step){
+        const edge = (x < A.x+A.w*0.10) || (x > A.x+A.w*0.90) || (y < A.y+A.h*0.10) || (y > A.y+A.h*0.90);
+        if(!edge) continue;
+        ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
+      }
+    }
+  }
+  ctx.restore();
+}
+
 function tpl(){ return TEMPLATES.find(t=>t.id===S.tpl) || TEMPLATES[0]; }
 function fontDef(){ return FONTS.find(f=>f.id===S.font) || FONTS[0]; }
 function sizeDef(){ return SIZES.find(s=>s.id===S.size) || SIZES[0]; }
@@ -234,7 +280,19 @@ function isDark(hex){
   return (0.299*r + 0.587*g + 0.114*b) < 150;
 }
 
+let BGIMG=null;
 function drawBg(ctx,W,H){
+  if(BGIMG){
+    const iw=BGIMG.naturalWidth||BGIMG.width, ih=BGIMG.naturalHeight||BGIMG.height;
+    const sc=Math.max(W/iw, H/ih);
+    const dw=iw*sc, dh=ih*sc;
+    ctx.drawImage(BGIMG, (W-dw)/2, (H-dh)/2, dw, dh);
+    ctx.fillStyle='rgba(8,16,28,.45)'; ctx.fillRect(0,0,W,H);
+    const vg0=ctx.createRadialGradient(W*0.5,H*0.5,Math.min(W,H)*0.2,W*0.5,H*0.5,Math.max(W,H)*0.75);
+    vg0.addColorStop(0,'rgba(0,0,0,0)'); vg0.addColorStop(1,'rgba(0,0,0,.5)');
+    ctx.fillStyle=vg0; ctx.fillRect(0,0,W,H);
+    return;
+  }
   const g = ctx.createLinearGradient(0,0,W*0.6,H);
   g.addColorStop(0, C('bg1')); g.addColorStop(1, C('bg2'));
   ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
@@ -570,6 +628,7 @@ function renderTo(canvas, W, H, img){
     ctx.fillText(S.profile.logoText||'الجمل ستور', cx, area.y + area.h - Math.max(pad*0.72, inset));
     ctx.restore();
   }
+  drawOrn2(ctx, W, H, area, y, qSize);
   return {rows, qSize};
 }
 
@@ -693,7 +752,7 @@ function quoteOfDay(){
 
 /* ============================ share ============================ */
 function encodeDesign(){
-  const o={v:1,t:S.text,p:{n:S.profile.name,h:S.profile.handle,v:S.profile.verified},tpl:S.tpl,f:S.font,sz:S.size,sc:S.scale,ld:S.leading,al:S.align,hl:S.hl,col:S.col,k:S.kind,a:S.attrib};
+  const o={v:1,t:S.text,p:{n:S.profile.name,h:S.profile.handle,v:S.profile.verified},tpl:S.tpl,f:S.font,sz:S.size,sc:S.scale,ld:S.leading,al:S.align,hl:S.hl,col:S.col,k:S.kind,a:S.attrib,o2:S.orn2};
   return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
 function decodeDesign(str){
@@ -706,7 +765,7 @@ function decodeDesign(str){
     if(o.sc) S.scale=o.sc; if(o.ld) S.leading=o.ld; if(o.al) S.align=o.al;
     if(o.hl) S.hl=Object.assign({},S.hl,o.hl);
     if(o.col) S.col=Object.assign({},S.col,o.col);
-    if(o.k) S.kind=o.k; if(o.a!==undefined) S.attrib=o.a;
+    if(o.k) S.kind=o.k; if(o.a!==undefined) S.attrib=o.a; if(o.o2) S.orn2=o.o2;
     return true;
   }catch(e){ return false; }
 }
@@ -730,6 +789,85 @@ function buildCaption(){
   if(K.badge) out += '\n(' + K.badge + ')';
   out += '\n\n' + tags.join(' ');
   return out;
+}
+
+/* ============================ background image + palette ============================ */
+function extractPalette(img, n){
+  n=n||6;
+  const c=document.createElement('canvas'); c.width=64; c.height=64;
+  const x=c.getContext('2d'); x.drawImage(img,0,0,64,64);
+  let data; try{ data=x.getImageData(0,0,64,64).data; }catch(e){ return []; }
+  const buckets={};
+  for(let i=0;i<data.length;i+=4){
+    const a=data[i+3]; if(a<200) continue;
+    const r=data[i],g=data[i+1],b=data[i+2];
+    const key=((r>>4)<<8)|((g>>4)<<4)|(b>>4);
+    const e=buckets[key]||(buckets[key]={n:0,r:0,g:0,b:0});
+    e.n++; e.r+=r; e.g+=g; e.b+=b;
+  }
+  const list=Object.values(buckets).sort((a,b)=>b.n-a.n).slice(0,n*4)
+    .map(e=>({n:e.n, hex:'#'+[e.r,e.g,e.b].map(v=>Math.round(v/e.n).toString(16).padStart(2,'0')).join('')}));
+  // keep distinct colours
+  const out=[];
+  list.forEach(e=>{ if(out.length<n && !out.some(o=>contrastRatio(o.hex,e.hex)<1.6)) out.push(e); });
+  return out.map(e=>e.hex);
+}
+function buildPalette(hexes){
+  const box=$('palette'); if(!box) return; box.innerHTML='';
+  if(!hexes || !hexes.length) return;
+  hexes.forEach(hx=>{
+    const b=document.createElement('button'); b.className='chip'; b.title=hx;
+    b.style.background=hx; b.style.width='34px'; b.style.height='26px'; b.style.padding='0';
+    b.onclick=()=>{ S.col.bg1=hx; S.col.bg2=shade(hx,-26); S.col.accent=shade(hx, 70); pushHistory(); syncUI(); render(); };
+    box.appendChild(b);
+  });
+}
+
+/* ============================ generator ============================ */
+const GEN_TOPICS=['حب','صبر','نجاح','فلوس','أم','صحاب','دين','سخرية','شغل','حياة'];
+const GEN_TONES=[{id:'calm',label:'هادي'},{id:'boost',label:'تحفيزي'},{id:'light',label:'خفيف'}];
+let genTopic='حب', genTone='calm';
+
+function genCandidates(topic, tone){
+  const pool = BANK.filter(q=> (q.c||'').indexOf(topic)>=0 || (q.t||'').indexOf(topic)>=0);
+  const base = pool.length>=3 ? pool : BANK;
+  const scored = base.map(q=>{
+    let sc = 0;
+    if((q.c||'').indexOf(topic)>=0) sc+=3;
+    if((q.t||'').indexOf(topic)>=0) sc+=2;
+    if(tone==='boost' && /(اقدر|تقدر|ابدأ|كمّل|كمل|نجح|نجاح|أمل|امل|فجر)/.test(q.t)) sc+=2;
+    if(tone==='light' && /(ضحك|مش|بس|حلوة|نكتة)/.test(q.t)) sc+=1;
+    if(tone==='calm' && /(صبر|هدوء|راحة|راحه|قلب|سكون)/.test(q.t)) sc+=1;
+    return {q, sc};
+  });
+  scored.sort((a,b)=>b.sc-a.sc);
+  const seen=new Set(); const out=[];
+  for(const it of scored){ if(out.length>=3) break; if(seen.has(it.q.t)) continue; seen.add(it.q.t); out.push(it.q); }
+  return out;
+}
+function buildGenerator(){
+  const tp=$('genTopics'), tn=$('genTones');
+  if(tp && !tp.childElementCount){
+    GEN_TOPICS.forEach(t=>{ const b=document.createElement('button'); b.className='chip'; b.textContent=t; b.dataset.topic=t;
+      b.onclick=()=>{ genTopic=t; buildGenerator(); }; tp.appendChild(b); });
+    GEN_TONES.forEach(t=>{ const b=document.createElement('button'); b.className='chip'; b.textContent=t.label; b.dataset.tone=t.id;
+      b.onclick=()=>{ genTone=t.id; buildGenerator(); }; tn.appendChild(b); });
+  }
+  if(tp) [...tp.children].forEach(b=>b.setAttribute('aria-pressed', b.dataset.topic===genTopic?'true':'false'));
+  if(tn) [...tn.children].forEach(b=>b.setAttribute('aria-pressed', b.dataset.tone===genTone?'true':'false'));
+}
+function runGenerator(){
+  const out=$('genOut'); if(!out) return;
+  out.innerHTML='';
+  const picks=genCandidates(genTopic, genTone);
+  if(!picks.length){ out.innerHTML='<p class="foot">البنك فاضي — ضيف اقتباسات من المكتبة.</p>'; return; }
+  picks.forEach(q=>{
+    const row=document.createElement('div'); row.className='qitem';
+    const t=document.createElement('div'); t.style.flex='1'; t.style.fontSize='13px'; t.textContent=q.t;
+    const b=document.createElement('button'); b.className='chip'; b.textContent='استخدم'; b.style.fontSize='11px';
+    b.onclick=()=>{ S.text=q.t; S.kind=q.k||'quote'; S.attrib=q.s||''; pushHistory(); activeTab='design'; syncUI(); render(); toast('اتحط في المحرر'); };
+    row.appendChild(t); row.appendChild(b); out.appendChild(row);
+  });
 }
 
 /* ============================ gallery ============================ */
@@ -1025,6 +1163,7 @@ function syncUI(){
   buildPresets(); buildTemplates(); buildFonts(); buildLines();
   if(activeTab==='gallery') buildGallery();
   if(activeTab==='calendar') buildCalendar();
+  if(activeTab==='generator') buildGenerator();
   paintStats();
   document.querySelectorAll('#sizes .chip').forEach((b,i)=>b.setAttribute('aria-pressed', SIZES[i].id===S.size?'true':'false'));
   document.querySelectorAll('#shapes .chip').forEach((b,i)=>b.setAttribute('aria-pressed', HL_SHAPES[i].id===S.hl.shape?'true':'false'));
@@ -1049,6 +1188,11 @@ function syncUI(){
         b.onclick=()=>{ S.tpl=t.id; pushHistory(); syncUI(); render(); }; kt.appendChild(b); });
     }
   }
+  const orow=$('ornRow'); if(orow && !orow.childElementCount){
+    ORNAMENTS.forEach(o=>{ const b=document.createElement('button'); b.className='chip'; b.textContent=o.label;
+      b.dataset.orn=o.id; b.onclick=()=>{ S.orn2=o.id; pushHistory(); syncUI(); render(); }; orow.appendChild(b); });
+  }
+  if(orow) [...orow.children].forEach(b=>b.setAttribute('aria-pressed', b.dataset.orn===S.orn2?'true':'false'));
   $('hlOn').setAttribute('aria-pressed', S.hl.on?'true':'false');
   $('hlColor').value=hlColor();
   $('scale').value=S.scale; $('scaleNote').textContent=arNum(S.scale)+'٪';
@@ -1078,6 +1222,14 @@ function init(){
   if($('pdfBtn')) $('pdfBtn').onclick=exportPdf;
   if($('mp4Btn')) $('mp4Btn').onclick=exportVideo;
   if($('batchBtn')) $('batchBtn').onclick=exportBatch;
+  if($('bgFile')) $('bgFile').addEventListener('change', e=>{
+    const f=e.target.files[0]; if(!f) return;
+    const rd=new FileReader();
+    rd.onload=()=>{ const img=new Image(); img.onload=()=>{ BGIMG=img; buildPalette(extractPalette(img,6)); render(); toast('الخلفية اتغيرت'); }; img.src=rd.result; };
+    rd.readAsDataURL(f);
+  });
+  if($('bgClear')) $('bgClear').onclick=()=>{ BGIMG=null; const p=$('palette'); if(p) p.innerHTML=''; render(); toast('اتمسحت'); };
+  if($('genBtn')) $('genBtn').onclick=runGenerator;
   if($('calBuild')) $('calBuild').onclick=buildMonth;
   if($('calCsv')) $('calCsv').onclick=calCsv;
   if($('capBtn')) $('capBtn').onclick=()=>{ $('capOut').value=buildCaption(); toast('جاهز — انسخه'); };

@@ -128,6 +128,7 @@ body.light .dock{background:linear-gradient(180deg,rgba(244,241,234,0),rgba(244,
     <button data-tab="gallery">جاليري</button>
     <button data-tab="library">المكتبة</button>
     <button data-tab="calendar">كالندر</button>
+    <button data-tab="generator">مولّد</button>
     <button data-tab="export">التصدير</button>
   </div>
 
@@ -169,6 +170,18 @@ body.light .dock{background:linear-gradient(180deg,rgba(244,241,234,0),rgba(244,
     </div>
   </div>
 
+    <div class="card">
+      <div class="lbl"><b>زخرفة</b><i>تفاصيل عربية</i></div>
+      <div class="row" id="ornRow"></div>
+    </div>
+    <div class="card">
+      <div class="lbl"><b>خلفية من صورة</b><i>ألوان تلقائية</i></div>
+      <div class="row">
+        <label class="filelabel chip" style="display:inline-block">ارفع صورة<input type="file" id="bgFile" accept="image/*" hidden></label>
+        <button class="chip" id="bgClear">امسح الخلفية</button>
+      </div>
+      <div class="row" id="palette" style="margin-top:8px"></div>
+    </div>
   <div class="panel" id="panel-text" hidden>
     <div class="card">
       <div class="lbl"><b>الاقتباس</b><i>كل سطر بتحكم لوحده</i></div>
@@ -236,6 +249,16 @@ body.light .dock{background:linear-gradient(180deg,rgba(244,241,234,0),rgba(244,
     <div class="card" style="padding:6px 8px"><div id="calList" class="qlist"></div></div>
   </div>
 
+  <div class="panel" id="panel-generator" hidden>
+    <div class="card">
+      <div class="lbl"><b>مولّد اقتباسات</b><i>محلي — من غير نت</i></div>
+      <div class="row" id="genTopics" style="margin-bottom:8px"></div>
+      <div class="row" id="genTones" style="margin-bottom:8px"></div>
+      <button class="chip" id="genBtn">اقترح ٣ اقتباسات</button>
+      <div id="genOut" class="qlist" style="margin-top:8px"></div>
+    </div>
+  </div>
+
   <div class="panel" id="panel-library" hidden>
     <div class="card">
       <div class="lbl"><b>بنك الاقتباسات</b><i id="bankCount"></i></div>
@@ -286,6 +309,6 @@ body.light .dock{background:linear-gradient(180deg,rgba(244,241,234,0),rgba(244,
   </div></div>
 </div>
 <div class="toast" id="toast"></div>
-<script src="app.js?v=1798155369"></script>
+<script src="app.js?v=1798155448"></script>
 </body>
 </html>
