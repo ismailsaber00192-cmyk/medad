@@ -834,6 +834,118 @@ function paintStats(){
   el.textContent = (n||z) ? ('عملت '+arNum(n)+' كارت و '+arNum(z)+' ملف ZIP'+(top?(' — أكتر قالب مستخدم: '+(TEMPLATES.find(t=>t.id===top[0])||{}).label||''):'')) : 'التصدير بيحصل من المتصفح مباشرة — مفيش سيرفر.';
 }
 
+
+/* ============================ PDF ============================ */
+function canvasFor(W,H){
+  const c=document.createElement('canvas'); renderTo(c,W,H,currentImg); return c;
+}
+function makePdf(jpegBytes, w, h){
+  const enc=new TextEncoder();
+  const parts=[]; let len=0;
+  const push=(u8)=>{ parts.push(u8); len+=u8.length; };
+  const pushStr=(str)=>push(enc.encode(str));
+  pushStr('%PDF-1.4\n');
+  const offsets={};
+  const obj=(n, body)=>{ offsets[n]=len; pushStr(n+' 0 obj\n'+body+'\nendobj\n'); };
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+w+' '+h+'] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>');
+  const content='q '+w+' 0 0 '+h+' 0 0 cm /Im0 Do Q';
+  obj(4,'<< /Length '+content.length+' >>\nstream\n'+content+'\nendstream');
+  // image object (raw bytes)
+  offsets[5]=len;
+  pushStr('5 0 obj\n<< /Type /XObject /Subtype /Image /Width '+w+' /Height '+h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpegBytes.length+' >>\nstream\n');
+  push(jpegBytes);
+  pushStr('\nendstream\nendobj\n');
+  const xrefStart=len;
+  let xref='xref\n0 6\n0000000000 65535 f \n';
+  for(let i=1;i<=5;i++) xref += String(offsets[i]).padStart(10,'0')+' 00000 n \n';
+  xref += 'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xrefStart+'\n%%EOF\n';
+  pushStr(xref);
+  const out=new Uint8Array(len); let p=0; parts.forEach(u=>{ out.set(u,p); p+=u.length; });
+  return out;
+}
+async function exportPdf(){
+  const s=sizeDef();
+  const c=canvasFor(s.w,s.h);
+  const dataUrl=c.toDataURL('image/jpeg',0.94);
+  const bin=atob(dataUrl.split(',')[1]);
+  const bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+  const pdf=makePdf(bytes, s.w, s.h);
+  download(new Blob([pdf],{type:'application/pdf'}), 'medad-'+s.w+'x'+s.h+'.pdf');
+  toast('نزل PDF');
+}
+
+/* ============================ batch ============================ */
+async function exportBatch(){
+  const raw=($('batchIn')&&$('batchIn').value||'').split('\n').map(t=>t.trim()).filter(Boolean);
+  if(!raw.length){ toast('اكتب سطر واحد على الأقل'); return; }
+  if(raw.length>40){ toast('الحد 40 سطر في المرة'); return; }
+  const s=sizeDef();
+  const files=[]; const keepText=S.text, keepAttr=S.attrib;
+  toast('بجهّز '+raw.length+' كارت…');
+  for(let i=0;i<raw.length;i++){
+    const line=raw[i];
+    const bits=line.split('|');
+    S.text=(bits[0]||'').trim(); S.attrib=(bits[1]||'').trim();
+    const c=canvasFor(s.w,s.h);
+    const blob=await new Promise(res=>c.toBlob(res,'image/png'));
+    const ab=await blob.arrayBuffer();
+    files.push({name:`medad-${String(i+1).padStart(2,'0')}.png`, data:new Uint8Array(ab)});
+  }
+  S.text=keepText; S.attrib=keepAttr; render();
+  download(zipStore(files), 'medad-batch-'+files.length+'.zip');
+  toast('نزل '+files.length+' كارت');
+}
+
+/* ============================ video ============================ */
+async function exportVideo(){
+  if(!window.MediaRecorder){ toast('المتصفح مش بيدعم التسجيل'); return; }
+  const W=1080,H=1920;
+  const keepSize=S.size;
+  S.size='story';
+  const src=document.createElement('canvas');
+  renderTo(src, W, H, currentImg);
+  S.size=keepSize;
+  const c=document.createElement('canvas'); c.width=W; c.height=H;
+  const ctx=c.getContext('2d');
+  const drawFrame=(t)=>{
+    const ease = t<0.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2;
+    const sc = 0.90 + 0.10*ease;
+    ctx.fillStyle='#0a1729'; ctx.fillRect(0,0,W,H);
+    ctx.save();
+    ctx.translate(W/2,H/2); ctx.scale(sc,sc); ctx.translate(-W/2,-H/2);
+    ctx.drawImage(src,0,0,W,H);
+    ctx.restore();
+    if(t<0.3){ ctx.save(); ctx.globalAlpha=(0.3-t)/0.3*0.45; ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H); ctx.restore(); }
+  };
+  drawFrame(0);
+  const stream=c.captureStream(30);
+  let mime='video/mp4;codecs=avc1.42E01E';
+  if(!MediaRecorder.isTypeSupported(mime)){
+    mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+  }
+  const rec=new MediaRecorder(stream,{mimeType:mime, videoBitsPerSecond:6_000_000});
+  const chunks=[];
+  rec.ondataavailable=e=>{ if(e.data && e.data.size) chunks.push(e.data); };
+  const done=new Promise(res=>{ rec.onstop=res; });
+  rec.start();
+  const dur=4000, t0=performance.now();
+  await new Promise(res=>{
+    function tick(){
+      const t=Math.min(1,(performance.now()-t0)/dur);
+      drawFrame(t);
+      if(t<1) requestAnimationFrame(tick); else res();
+    }
+    requestAnimationFrame(tick);
+  });
+  rec.stop(); await done;
+  const ext = mime.indexOf('mp4')>=0 ? 'mp4' : 'webm';
+  download(new Blob(chunks,{type:mime.split(';')[0]}), 'medad-video.'+ext);
+  toast('نزل الفيديو ('+ext.toUpperCase()+')');
+}
+
 /* ============================ UI ============================ */
 function $(id){ return document.getElementById(id); }
 function ar(n){ return String(n).replace(/[0-9]/g,'٠١٢٣٤٥٦٧٨٩'[+arguments[0]]); }
@@ -963,6 +1075,9 @@ function init(){
   $('name').addEventListener('input', e=>{ S.profile.name=e.target.value; schedule(); });
   $('handle').addEventListener('input', e=>{ S.profile.handle=e.target.value; schedule(); });
   $('attrib').addEventListener('input', e=>{ S.attrib=e.target.value; schedule(); });
+  if($('pdfBtn')) $('pdfBtn').onclick=exportPdf;
+  if($('mp4Btn')) $('mp4Btn').onclick=exportVideo;
+  if($('batchBtn')) $('batchBtn').onclick=exportBatch;
   if($('calBuild')) $('calBuild').onclick=buildMonth;
   if($('calCsv')) $('calCsv').onclick=calCsv;
   if($('capBtn')) $('capBtn').onclick=()=>{ $('capOut').value=buildCaption(); toast('جاهز — انسخه'); };
