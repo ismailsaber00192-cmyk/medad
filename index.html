@@ -139,7 +139,7 @@ textarea:focus,input[type=text]:focus{border-color:rgba(212,175,95,.55);box-shad
   </div>
 
   <section class="card">
-    <div class="lbl"><b>العبارة</b><i id="count">0 / ٣٠٠</i></div>
+    <div class="lbl"><b>العبارة</b><i id="count">٠ من ٣٠٠</i></div>
     <textarea id="text" maxlength="300" placeholder="اكتب العبارة أو الاقتباس هنا…">وما نيلُ المطالبِ بالتمنّي
 ولكن تُؤخذُ الدنيا غِلابا</textarea>
     <input type="text" id="source" maxlength="60" placeholder="المصدر أو صاحب العبارة (اختياري)" value="أحمد شوقي" style="margin-top:8px">
@@ -683,7 +683,7 @@ function schedule(){ if(raf) cancelAnimationFrame(raf); raf=requestAnimationFram
 
 $('text').addEventListener('input', function(e){
   state.text=e.target.value;
-  $('count').textContent = ar(e.target.value.length)+' / ٣٠٠';
+  $('count').textContent = ar(e.target.value.length)+' من ٣٠٠';
   schedule();
 });
 $('source').addEventListener('input', function(e){ state.source=e.target.value; schedule(); });
@@ -715,7 +715,7 @@ function toast(msg){
 /* ---------- boot ---------- */
 state.text = $('text').value;
 state.source = $('source').value;
-$('count').textContent = ar(state.text.length)+' / ٣٠٠';
+$('count').textContent = ar(state.text.length)+' من ٣٠٠';
 
 function boot(){
   buildChips();
