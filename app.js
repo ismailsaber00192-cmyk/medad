@@ -731,6 +731,109 @@ function buildCaption(){
   out += '\n\n' + tags.join(' ');
   return out;
 }
+
+/* ============================ gallery ============================ */
+const PACKS = [
+  {id:'ramadan',  label:'رمضان',      tpl:'ramadan', font:'amiri',    kind:'dhikr'},
+  {id:'eid',      label:'العيد',      tpl:'gold',    font:'lalezar',  kind:'quote'},
+  {id:'football', label:'كورة',       tpl:'emerald', font:'rakkas',   kind:'store'},
+  {id:'offer',    label:'عروض المتجر',tpl:'gold',    font:'cairo',    kind:'store'},
+  {id:'study',    label:'مذاكرة',     tpl:'naskh',   font:'notonaskh',kind:'proverb'},
+  {id:'quran',    label:'قرآن',       tpl:'cream',   font:'amiri',    kind:'ayah'},
+  {id:'hadith',   label:'حديث',       tpl:'white',   font:'notonaskh',kind:'hadith'},
+  {id:'night',    label:'ليلي',       tpl:'night',   font:'vibes',    kind:'quote'}
+];
+
+function thumbFor(tplId, px){
+  const c=document.createElement('canvas');
+  const keepTpl=S.tpl, keepCol=S.col;
+  S.tpl=tplId; S.col={bg1:null,bg2:null,card:null,text:null,name:null,handle:null,accent:null};
+  try{ renderTo(c, px, px, currentImg); }catch(e){}
+  S.tpl=keepTpl; S.col=keepCol;
+  return c;
+}
+
+function buildGallery(){
+  const g=$('galGrid'); if(!g) return;
+  g.innerHTML='';
+  TEMPLATES.forEach(t=>{
+    const b=document.createElement('button'); b.type='button';
+    b.setAttribute('aria-pressed', S.tpl===t.id?'true':'false');
+    b.appendChild(thumbFor(t.id, 240));
+    const sm=document.createElement('small'); sm.textContent=t.label; b.appendChild(sm);
+    b.onclick=()=>{ S.tpl=t.id; S.col={bg1:null,bg2:null,card:null,text:null,name:null,handle:null,accent:null};
+      pushHistory(); syncUI(); render(); toast(t.label); };
+    g.appendChild(b);
+  });
+  const pk=$('galPacks'); if(pk && !pk.childElementCount){
+    PACKS.forEach(p=>{ const b=document.createElement('button'); b.className='chip'; b.textContent=p.label;
+      b.onclick=()=>{ S.tpl=p.tpl; S.font=p.font; S.kind=p.kind; S.col={bg1:null,bg2:null,card:null,text:null,name:null,handle:null,accent:null};
+        pushHistory(); syncUI(); render(); toast('باك '+p.label); };
+      pk.appendChild(b); });
+  }
+}
+
+/* ============================ calendar ============================ */
+let CAL=[];
+try{ CAL = JSON.parse(localStorage.getItem('medad.cal')||'[]'); }catch(e){ CAL=[]; }
+function saveCal(){ try{ localStorage.setItem('medad.cal', JSON.stringify(CAL)); }catch(e){} }
+
+function buildCalendar(){
+  const box=$('calList'); if(!box) return;
+  box.innerHTML='';
+  if(!CAL.length){ const p=document.createElement('p'); p.className='foot'; p.textContent='اضغط «جهّز شهر» — هيطلع 30 يوم من بنك الاقتباسات.'; box.appendChild(p); return; }
+  CAL.forEach((it,idx)=>{
+    const row=document.createElement('div'); row.className='qitem';
+    const day=document.createElement('b'); day.style.fontSize='11px'; day.style.opacity='.7'; day.style.minWidth='44px';
+    day.textContent=arNum(idx+1)+'';
+    const txt=document.createElement('div'); txt.style.flex='1'; txt.style.fontSize='13px'; txt.textContent=it.t.slice(0,90);
+    const apply=document.createElement('button'); apply.className='chip'; apply.textContent='طبّق'; apply.style.fontSize='11px';
+    apply.onclick=()=>{ S.text=it.t; S.kind=it.k||'quote'; S.attrib=it.s||''; if(it.tpl) S.tpl=it.tpl;
+      pushHistory(); activeTab='design'; syncUI(); render(); toast('اتحط في المحرر'); };
+    const cap=document.createElement('button'); cap.className='chip'; cap.textContent='كابشن'; cap.style.fontSize='11px';
+    cap.onclick=async()=>{ const v=it.cap||(''); try{ await navigator.clipboard.writeText(v); toast('الكابشن اتنسخ'); }catch(e){ toast('تعذر النسخ'); } };
+    row.appendChild(day); row.appendChild(txt); row.appendChild(apply); row.appendChild(cap);
+    box.appendChild(row);
+  });
+}
+
+function buildMonth(){
+  const pool = BANK.length? BANK : [];
+  if(!pool.length){ toast('البنك فاضي'); return; }
+  const start=new Date(); const dayMs=86400000;
+  CAL = [];
+  for(let i=0;i<30;i++){
+    const q = pool[(i*7)%pool.length];
+    const d = new Date(start.getTime()+i*dayMs);
+    const keepText=S.text, keepKind=S.kind, keepAttr=S.attrib;
+    S.text=q.t; S.kind=q.k||'quote'; S.attrib=q.s||'';
+    const cap = buildCaption();
+    S.text=keepText; S.kind=keepKind; S.attrib=keepAttr;
+    CAL.push({t:q.t, k:q.k||'quote', s:q.s||'', tpl:S.tpl, date:d.toISOString().slice(0,10), cap});
+  }
+  saveCal(); buildCalendar(); toast('30 يوم جاهزين');
+}
+
+function calCsv(){
+  if(!CAL.length) buildMonth();
+  const rows=[['التاريخ','الاقتباس','الكابشن']].concat(CAL.map(it=>[it.date, it.t.replace(/"/g,'""'), (it.cap||'').replace(/"/g,'""')]));
+  const csv='\ufeff'+rows.map(r=>r.map(c=>'"'+c+'"').join(',')).join('\n');
+  download(new Blob([csv],{type:'text/csv;charset=utf-8'}),'medad-calendar.csv');
+  toast('نزل الجدول');
+}
+
+/* ============================ stats ============================ */
+let STATS={cards:0,zips:0,tpl:{}};
+try{ STATS=Object.assign(STATS, JSON.parse(localStorage.getItem('medad.stats')||'{}')); }catch(e){}
+function saveStats(){ try{ localStorage.setItem('medad.stats', JSON.stringify(STATS)); }catch(e){} }
+function bumpStat(k){ STATS[k]=(STATS[k]||0)+1; STATS.tpl[S.tpl]=(STATS.tpl[S.tpl]||0)+1; saveStats(); paintStats(); }
+function paintStats(){
+  const el=$('statsLine'); if(!el) return;
+  const n=STATS.cards||0, z=STATS.zips||0;
+  const top=Object.entries(STATS.tpl||{}).sort((a,b)=>b[1]-a[1])[0];
+  el.textContent = (n||z) ? ('عملت '+arNum(n)+' كارت و '+arNum(z)+' ملف ZIP'+(top?(' — أكتر قالب مستخدم: '+(TEMPLATES.find(t=>t.id===top[0])||{}).label||''):'')) : 'التصدير بيحصل من المتصفح مباشرة — مفيش سيرفر.';
+}
+
 /* ============================ UI ============================ */
 function $(id){ return document.getElementById(id); }
 function ar(n){ return String(n).replace(/[0-9]/g,'٠١٢٣٤٥٦٧٨٩'[+arguments[0]]); }
@@ -808,6 +911,9 @@ function syncUI(){
   const at=document.querySelector('#tabs button[aria-pressed="true"]');
   if(at && at.scrollIntoView) at.scrollIntoView({inline:'center',block:'nearest'});
   buildPresets(); buildTemplates(); buildFonts(); buildLines();
+  if(activeTab==='gallery') buildGallery();
+  if(activeTab==='calendar') buildCalendar();
+  paintStats();
   document.querySelectorAll('#sizes .chip').forEach((b,i)=>b.setAttribute('aria-pressed', SIZES[i].id===S.size?'true':'false'));
   document.querySelectorAll('#shapes .chip').forEach((b,i)=>b.setAttribute('aria-pressed', HL_SHAPES[i].id===S.hl.shape?'true':'false'));
   document.querySelectorAll('#align .chip').forEach((b,i)=>b.setAttribute('aria-pressed', ['center','right','left'][i]===S.align?'true':'false'));
@@ -857,6 +963,8 @@ function init(){
   $('name').addEventListener('input', e=>{ S.profile.name=e.target.value; schedule(); });
   $('handle').addEventListener('input', e=>{ S.profile.handle=e.target.value; schedule(); });
   $('attrib').addEventListener('input', e=>{ S.attrib=e.target.value; schedule(); });
+  if($('calBuild')) $('calBuild').onclick=buildMonth;
+  if($('calCsv')) $('calCsv').onclick=calCsv;
   if($('capBtn')) $('capBtn').onclick=()=>{ $('capOut').value=buildCaption(); toast('جاهز — انسخه'); };
   if($('capCopy')) $('capCopy').onclick=async()=>{
     const v=$('capOut').value||buildCaption(); $('capOut').value=v;
@@ -921,8 +1029,8 @@ function init(){
     if(navigator.clipboard) navigator.clipboard.writeText(url).then(()=>toast('اتنسخ اللينك'),()=>toast('اللينك جاهز تحت'));
     else toast('اللينك جاهز تحت');
   };
-  $('dl').onclick=exportOne;
-  $('dlAll').onclick=exportAll;
+  $('dl').onclick=()=>{ bumpStat('cards'); exportOne(); };
+  $('dlAll').onclick=()=>{ bumpStat('zips'); exportAll(); };
   $('undo').onclick=undo; $('redo').onclick=redo;
   $('theme').onclick=()=>{ S.dark=!S.dark; saveLocal(); syncUI(); };
 
