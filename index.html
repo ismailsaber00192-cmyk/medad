@@ -93,6 +93,13 @@ body.light .dock{background:linear-gradient(180deg,rgba(244,241,234,0),rgba(244,
   background:rgba(10,23,41,.96);border:1px solid var(--gold);color:var(--gold2);font-size:12px;padding:8px 14px;
   border-radius:99px;opacity:0;pointer-events:none;transition:.25s;z-index:30;white-space:nowrap}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+.qlist{max-height:46vh;overflow:auto}
+.qitem{padding:9px 6px;border-bottom:1px dashed rgba(127,127,127,.16);display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+.qitem:last-child{border:0}
+.qitem p{margin:0;flex:1;font-size:13px;line-height:1.55}
+.qitem small{display:block;font-size:10px;color:var(--muted);margin-top:2px}
+.qstar{background:none;border:0;color:var(--muted);font-size:16px;cursor:pointer;padding:0 2px}
+.qstar[aria-pressed=true]{color:var(--gold)}
 .foot{text-align:center;font-size:10px;color:var(--muted);margin:12px 0 4px}
 </style>
 </head>
@@ -112,6 +119,7 @@ body.light .dock{background:linear-gradient(180deg,rgba(244,241,234,0),rgba(244,
     <button data-tab="design" aria-pressed="true">التصميم</button>
     <button data-tab="text">النص</button>
     <button data-tab="identity">الهوية</button>
+    <button data-tab="library">المكتبة</button>
     <button data-tab="export">التصدير</button>
   </div>
 
@@ -174,10 +182,35 @@ body.light .dock{background:linear-gradient(180deg,rgba(244,241,234,0),rgba(244,
     </div>
   </div>
 
+  <div class="panel" id="panel-library" hidden>
+    <div class="card">
+      <div class="lbl"><b>بنك الاقتباسات</b><i id="bankCount"></i></div>
+      <input type="text" id="qsearch" placeholder="ابحث في الاقتباسات…">
+      <div class="row" id="qcats" style="margin-top:8px"></div>
+      <div class="row" style="margin-top:6px">
+        <button class="chip" id="qrand">اقتباس عشوائي</button>
+        <button class="chip" id="qday">اقتباس اليوم</button>
+        <button class="chip" id="qfav">المفضلة ★</button>
+      </div>
+    </div>
+    <div class="card" style="padding:6px 8px"><div id="qlist" class="qlist"></div></div>
+    <div class="card">
+      <div class="lbl"><b>إضافة اقتباسات</b><i>كل سطر اقتباس</i></div>
+      <textarea id="qimport" placeholder="الصق قائمة اقتباسات — كل سطر يبقى اقتباس في البنك"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="chip" id="qadd">أضف للبنك</button>
+        <button class="chip" id="qexport">تصدير البنك JSON</button>
+      </div>
+    </div>
+  </div>
+
   <div class="panel" id="panel-export" hidden>
     <div class="card">
       <div class="lbl"><b>تنزيل</b><i>PNG بجودة كاملة</i></div>
       <div class="row"><button class="chip" id="dlAll">كل المقاسات في ZIP</button></div>
+      <div class="lbl" style="margin-top:10px"><b>لينك مشاركة التصميم</b><i>يفتحه على أي جهاز</i></div>
+      <div class="row"><button class="chip" id="share">اعمل لينك</button></div>
+      <input type="text" id="shareUrl" readonly placeholder="اللينك هيظهر هنا" style="margin-top:8px">
       <p class="foot">التصدير بيحصل من المتصفح مباشرة — مفيش سيرفر.</p>
     </div>
   </div>
