@@ -62,6 +62,14 @@ const HL_TINT = {
   white:'#FFD84D', navy:'#FFD84D', night:'#7FD4FF', gold:'#F0B03A', cream:'#F0B03A',
   typo:'#FFD84D', naskh:'#EFC24E', ramadan:'#FFD84D', pink:'#FF8FB4', emerald:'#FFD84D'
 };
+const KINDS = [
+  {id:'quote',  label:'اقتباس',   badge:''},
+  {id:'ayah',   label:'آية',      badge:'آية قرآنية'},
+  {id:'hadith', label:'حديث',     badge:'حديث شريف'},
+  {id:'proverb',label:'مثل',      badge:'مثل عربي'},
+  {id:'dhikr',  label:'ذكر',      badge:'ذكر'},
+  {id:'store',  label:'عرض متجر', badge:'عرض خاص'}
+];
 const HL_SHAPES = [
   {id:'swipe',  label:'تظليل'},
   {id:'underline',label:'تسطير'},
@@ -77,6 +85,7 @@ const DEF = {
   tpl:'white', preset:'classic', font:'aref',
   size:'sq',
   scale:100, leading:1.42, align:'center',
+  kind:'quote', attrib:'',
   hl:{ on:true, line:-1, shape:'swipe', color:'auto', alpha:0.85 },
   col:{ bg1:null, bg2:null, card:null, text:null, name:null, handle:null, accent:null },
   scope:'design',
@@ -127,7 +136,7 @@ async function loadFont(id){
   if(!files.length) return;
   const jobs = files.map(ent=>{
     const ff = new FontFace(f.css, `url(fonts/${ent.file})`, {
-      weight: ent.weight.replace('-',' '),
+      weight: '100 900',
       unicodeRange: ent.subset==='arabic'? AR : LAT,
       display:'swap'
     });
@@ -373,7 +382,7 @@ function renderTo(canvas, W, H, img){
     rows = [];
     logical.forEach((l,li)=>{
       if(!l.text.trim()){ rows.push({text:'', size:qSize, weight:0, li, blank:true}); return; }
-      const w = l.weight || (f.cat==='display' ? 400 : 700);
+      const w = l.weight || (700);
       const parts = wrapLogical(ctx, l.text, availW/(l.scale||1), qSize*(l.scale||1), f.css, w);
       parts.forEach(p=>rows.push({text:p, size:qSize*(l.scale||1), weight:w, li, align:l.align}));
     });
@@ -432,6 +441,23 @@ function renderTo(canvas, W, H, img){
 
   // ---- quote
   const textColor = C('text');
+  const K = KINDS.find(k=>k.id===S.kind) || KINDS[0];
+  if(K.badge){
+    const bs = Math.max(12, qSize*0.28);
+    const by = y - bs*1.35;
+    if(by - bs*0.9 > area.y + qSize*0.15){
+      ctx.save();
+      ctx.font = `600 ${bs}px "Cairo", sans-serif`;
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.globalAlpha=.95; ctx.fillStyle=C('accent');
+      ctx.fillText(K.badge, cx, by);
+      const bw = ctx.measureText(K.badge).width;
+      ctx.globalAlpha=.32; ctx.strokeStyle=C('accent'); ctx.lineWidth=Math.max(1, bs*0.07);
+      ctx.beginPath(); ctx.moveTo(cx+bw/2+bs*0.7, by); ctx.lineTo(cx+bw/2+bs*0.7+bs*1.6, by); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx-bw/2-bs*0.7, by); ctx.lineTo(cx-bw/2-bs*0.7-bs*1.6, by); ctx.stroke();
+      ctx.restore();
+    }
+  }
   let hlIdx = Math.min(S.hl.line, rows.length-1);
   if(S.hl.line<0){
     let best=-1,bestW=0,lastI=-1,lastW=0;
@@ -469,6 +495,20 @@ function renderTo(canvas, W, H, img){
     }
     ry += rowH;
   });
+
+  // ---- attribution
+  if(S.attrib && S.attrib.trim()){
+    const as = Math.max(11, qSize*0.30);
+    const ay = ry + as*1.5;
+    if(ay < area.y + area.h - footerH*1.3){
+      ctx.save();
+      ctx.font = `500 ${as}px "Cairo", sans-serif`;
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.globalAlpha=.8; ctx.fillStyle=C('handle');
+      ctx.fillText('— '+S.attrib.trim(), cx, ay);
+      ctx.restore();
+    }
+  }
 
   // ---- footer
   if(S.showLogo){
@@ -604,7 +644,7 @@ function quoteOfDay(){
 
 /* ============================ share ============================ */
 function encodeDesign(){
-  const o={v:1,t:S.text,p:{n:S.profile.name,h:S.profile.handle,v:S.profile.verified},tpl:S.tpl,f:S.font,sz:S.size,sc:S.scale,ld:S.leading,al:S.align,hl:S.hl,col:S.col};
+  const o={v:1,t:S.text,p:{n:S.profile.name,h:S.profile.handle,v:S.profile.verified},tpl:S.tpl,f:S.font,sz:S.size,sc:S.scale,ld:S.leading,al:S.align,hl:S.hl,col:S.col,k:S.kind,a:S.attrib};
   return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
 function decodeDesign(str){
@@ -617,6 +657,7 @@ function decodeDesign(str){
     if(o.sc) S.scale=o.sc; if(o.ld) S.leading=o.ld; if(o.al) S.align=o.al;
     if(o.hl) S.hl=Object.assign({},S.hl,o.hl);
     if(o.col) S.col=Object.assign({},S.col,o.col);
+    if(o.k) S.kind=o.k; if(o.a!==undefined) S.attrib=o.a;
     return true;
   }catch(e){ return false; }
 }
@@ -703,6 +744,8 @@ function syncUI(){
   $('text').value=S.text;
   $('name').value=S.profile.name; $('handle').value=S.profile.handle;
   $('verified').setAttribute('aria-pressed', S.profile.verified?'true':'false');
+  document.querySelectorAll('#kinds .chip').forEach((b,i)=>b.setAttribute('aria-pressed', KINDS[i].id===S.kind?'true':'false'));
+  $('attrib').value=S.attrib||'';
   $('hlOn').setAttribute('aria-pressed', S.hl.on?'true':'false');
   $('hlColor').value=hlColor();
   $('scale').value=S.scale; $('scaleNote').textContent=arNum(S.scale)+'٪';
@@ -728,6 +771,9 @@ function init(){
   $('text').addEventListener('input', e=>{ S.text=e.target.value; S.lines=[]; schedule(); buildLines(); });
   $('name').addEventListener('input', e=>{ S.profile.name=e.target.value; schedule(); });
   $('handle').addEventListener('input', e=>{ S.profile.handle=e.target.value; schedule(); });
+  $('attrib').addEventListener('input', e=>{ S.attrib=e.target.value; schedule(); });
+  KINDS.forEach(k=>{ const b=document.createElement('button'); b.className='chip'; b.textContent=k.label;
+    b.onclick=()=>{ S.kind=k.id; pushHistory(); syncUI(); render(); }; $('kinds').appendChild(b); });
   $('verified').onclick=()=>{ S.profile.verified=!S.profile.verified; pushHistory(); syncUI(); render(); };
   $('hlOn').onclick=()=>{ S.hl.on=!S.hl.on; pushHistory(); syncUI(); render(); };
   $('hlColor').oninput=e=>{ S.hl.color=e.target.value; schedule(); saveLocal(); };
