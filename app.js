@@ -48,19 +48,19 @@ const TEMPLATES = [
 ];
 
 const PRESETS = [
-  {id:'classic',  label:'كلاسيك',    tpl:'white',   font:'aref',       hl:'#FFE066'},
-  {id:'night',    label:'ليلي',      tpl:'night',   font:'vibes',      hl:'#7FD4FF'},
-  {id:'royalgold',label:'ذهبي ملكي', tpl:'gold',    font:'lalezar',    hl:'#FFFFFF'},
-  {id:'typo',     label:'تايبوجرافي',tpl:'typo',    font:'rakkas',     hl:'#FFD84D'},
-  {id:'naskh',    label:'نسخ أنيق',  tpl:'naskh',   font:'notonaskh',  hl:'#FFE9A8'},
-  {id:'ramadan',  label:'رمضان',     tpl:'ramadan', font:'amiri',      hl:'#FFD84D'},
-  {id:'pink',     label:'وردي حديث', tpl:'pink',    font:'cairo',      hl:'#FFC2D6'},
-  {id:'emerald',  label:'زمردي',     tpl:'emerald', font:'aref',       hl:'#FFD84D'}
+  {id:'classic',  label:'كلاسيك',    tpl:'white',   font:'aref',       hl:'auto'},
+  {id:'night',    label:'ليلي',      tpl:'night',   font:'vibes',      hl:'auto'},
+  {id:'royalgold',label:'ذهبي ملكي', tpl:'gold',    font:'lalezar',    hl:'auto'},
+  {id:'typo',     label:'تايبوجرافي',tpl:'typo',    font:'rakkas',     hl:'auto'},
+  {id:'naskh',    label:'نسخ أنيق',  tpl:'naskh',   font:'notonaskh',  hl:'auto'},
+  {id:'ramadan',  label:'رمضان',     tpl:'ramadan', font:'amiri',      hl:'auto'},
+  {id:'pink',     label:'وردي حديث', tpl:'pink',    font:'cairo',      hl:'auto'},
+  {id:'emerald',  label:'زمردي',     tpl:'emerald', font:'aref',       hl:'auto'}
 ];
 
 const HL_TINT = {
-  white:'#FFD84D', navy:'#FFD84D', night:'#7FD4FF', gold:'#B8862A', cream:'#F0BE45',
-  typo:'#FFD84D', naskh:'#E5B347', ramadan:'#FFD84D', pink:'#FF9EBE', emerald:'#FFD84D'
+  white:'#FFD84D', navy:'#FFD84D', night:'#7FD4FF', gold:'#F0B03A', cream:'#F0B03A',
+  typo:'#FFD84D', naskh:'#EFC24E', ramadan:'#FFD84D', pink:'#FF8FB4', emerald:'#FFD84D'
 };
 const HL_SHAPES = [
   {id:'swipe',  label:'تظليل'},
@@ -312,7 +312,7 @@ function drawHighlight(ctx, box, size, baseline, color, shape, alpha, onLight){
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.fillStyle = color;
-  if(onLight && shape!=='circle'){ ctx.globalCompositeOperation='multiply'; ctx.globalAlpha=Math.min(1, alpha+0.05); }
+  if(onLight && shape!=='circle'){ ctx.globalCompositeOperation='multiply'; ctx.globalAlpha=Math.min(0.92, alpha*0.85); }
   if(shape==='swipe' || shape==='brush'){
     const padX = h*0.16;
     if(shape==='brush'){
@@ -432,7 +432,15 @@ function renderTo(canvas, W, H, img){
 
   // ---- quote
   const textColor = C('text');
-  const hlIdx = (S.hl.line<0 ? rows.length-1 : Math.min(S.hl.line, rows.length-1));
+  let hlIdx = Math.min(S.hl.line, rows.length-1);
+  if(S.hl.line<0){
+    let best=-1,bestW=0,lastI=-1,lastW=0;
+    rows.forEach((r,i)=>{ if(r.blank) return; ctx.font=`${r.weight||700} ${r.size}px "${f.css}", serif`;
+      const w=ctx.measureText((r.text||'').trim()).width;
+      if(w>bestW){bestW=w;best=i;} lastI=i; lastW=w; });
+    hlIdx = (lastW < bestW*0.55) ? best : lastI;
+    if(hlIdx<0) hlIdx = rows.length-1;
+  }
   let ry = y;
   rows.forEach((r,i)=>{
     const rowH = r.blank ? qSize*0.4 : r.size*S.leading;
