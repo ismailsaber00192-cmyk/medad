@@ -38,7 +38,7 @@ const TEMPLATES = [
   {id:'white',  label:'بطاقة بيضاء', card:'#FFFFFF', text:'#101F33', name:'#0B1A2E', handle:'#6E7E93', accent:'#D4AF5F', bg:['#0E2340','#071322'], ring:['#F2DDA6','#C79B45'], orn:'none'},
   {id:'navy',   label:'كحلي فاخر',  card:'#0C2140', text:'#F4EFE4', name:'#F7E7BE', handle:'#A9BBD4', accent:'#D4AF5F', bg:['#16345F','#081527'], ring:['#F2DDA6','#B3893C'], orn:'frame'},
   {id:'night',  label:'ليل',        card:'#0B0D12', text:'#E9EDF4', name:'#FFFFFF', handle:'#8A94A6', accent:'#C9A24A', bg:['#141821','#05070B'], ring:['#C9A24A','#7A5F2A'], orn:'corners'},
-  {id:'gold',   label:'ذهبي ملكي',  card:'#E8C97E', text:'#20242B', name:'#0B1A2E', handle:'#4A3A16', accent:'#0B1A2E', bg:['#F0D79A','#B3893C'], ring:['#0B1A2E','#3A2E10'], orn:'frame'},
+  {id:'gold',   label:'ذهبي ملكي',  card:'#E8C97E', text:'#20242B', name:'#0B1A2E', handle:'#4A3A16', accent:'#0B1A2E', bg:['#3B2F1B','#100B05'], ring:['#0B1A2E','#3A2E10'], orn:'frame'},
   {id:'cream',  label:'كلاسيكي',    card:'#F7F1E3', text:'#2B2A26', name:'#1B2A3F', handle:'#7A7466', accent:'#A8894F', bg:['#EFE6D2','#D8C8A8'], ring:['#A8894F','#7A6236'], orn:'double'},
   {id:'typo',   label:'تايبوجرافي', card:null,      text:'#FFFFFF', name:'#F2DDA6', handle:'#B9C6D8', accent:'#D4AF5F', bg:['#0F2B4D','#050B14'], ring:['#F2DDA6','#B3893C'], orn:'none'},
   {id:'naskh',  label:'أنيق نسخ',   card:'#FBF7EF', text:'#1E2A38', name:'#12233A', handle:'#7C8698', accent:'#8C6B2F', bg:['#F3EDE0','#E2D6BF'], ring:['#8C6B2F','#5C4620'], orn:'rules'},
@@ -456,7 +456,7 @@ function renderTo(canvas, W, H, img){
     ctx.globalAlpha=.75;
     ctx.font = `600 ${footerH*0.62}px "Cairo", sans-serif`;
     ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle=C('handle');
-    ctx.fillText(S.profile.logoText||'الجمل ستور', cx, area.y + area.h - pad*0.45);
+    ctx.fillText(S.profile.logoText||'الجمل ستور', cx, area.y + area.h - pad*0.72);
     ctx.restore();
   }
   return {rows, qSize};
