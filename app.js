@@ -785,6 +785,8 @@ function syncUI(){
   document.body.classList.toggle('light', !S.dark);
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.tab===activeTab?'true':'false'));
   document.querySelectorAll('.panel').forEach(p=>p.hidden = p.id!=='panel-'+activeTab);
+  const at=document.querySelector('#tabs button[aria-pressed="true"]');
+  if(at && at.scrollIntoView) at.scrollIntoView({inline:'center',block:'nearest'});
   buildPresets(); buildTemplates(); buildFonts(); buildLines();
   document.querySelectorAll('#sizes .chip').forEach((b,i)=>b.setAttribute('aria-pressed', SIZES[i].id===S.size?'true':'false'));
   document.querySelectorAll('#shapes .chip').forEach((b,i)=>b.setAttribute('aria-pressed', HL_SHAPES[i].id===S.hl.shape?'true':'false'));
