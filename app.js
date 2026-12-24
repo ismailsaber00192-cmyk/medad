@@ -85,7 +85,7 @@ const DEF = {
   tpl:'white', preset:'classic', font:'aref',
   size:'sq',
   scale:100, leading:1.42, align:'center',
-  kind:'quote', attrib:'', orn2:'none',
+  kind:'quote', attrib:'', orn2:'none', info:{type:'none', a:'', b:''},
   hl:{ on:true, line:-1, shape:'swipe', color:'auto', alpha:0.85 },
   col:{ bg1:null, bg2:null, card:null, text:null, name:null, handle:null, accent:null },
   scope:'design',
@@ -180,6 +180,13 @@ function rr(ctx,x,y,w,h,r){
   ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
   ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
 }
+
+const INFO_TYPES=[
+  {id:'none',  label:'بدون'},
+  {id:'price', label:'سعر'},
+  {id:'score', label:'نتيجة'},
+  {id:'term',  label:'مصطلح'}
+];
 const ORNAMENTS=[
   {id:'none',   label:'بدون'},
   {id:'corners',label:'أركان'},
@@ -617,6 +624,60 @@ function renderTo(canvas, W, H, img){
     }
   }
 
+  // ---- info strip (price / score / term)
+  if(S.info && S.info.type && S.info.type!=='none' && (S.info.a||S.info.b)){
+    const iw = area.w - pad*2;
+    const icx = cx;
+    const base2 = Math.max(14, qSize*0.34);
+    let iy = ry + (S.attrib? base2*1.9 : base2*0.9);
+    const bottomLimit = area.y + area.h - footerH*1.6;
+    if(iy < bottomLimit){
+      ctx.save();
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      const accent = C('accent')||'#D4AF5F';
+      if(S.info.type==='price'){
+        const big = Math.max(18, qSize*0.80);
+        ctx.font = `700 ${big}px "Cairo", sans-serif`;
+        ctx.fillStyle = accent;
+        const price = (S.info.a||'').trim();
+        const note = (S.info.b||'').trim();
+        ctx.fillText(price, icx, iy + big*0.35);
+        if(note){
+          ctx.font = `500 ${base2}px "Cairo", sans-serif`;
+          ctx.fillStyle = bestText(C('card')||'#0a1a30', C('handle')).color;
+          ctx.fillText(note, icx, iy + big*0.35 + big*0.72);
+        }
+      } else if(S.info.type==='score'){
+        const big = Math.max(20, qSize*0.8);
+        const a=(S.info.a||'').trim(), b2=(S.info.b||'').trim();
+        const parts = a.split(/\s+/);
+        const score = b2.match(/^(\d+\s*[-–:]\s*\d+)\s*(.*)$/);
+        const num = score ? score[1] : b2;
+        const rest = score ? score[2] : '';
+        ctx.font = `700 ${big}px "Cairo", sans-serif`;
+        ctx.fillStyle = accent;
+        ctx.fillText(num, icx, iy + big*0.4);
+        ctx.font = `600 ${base2}px "Cairo", sans-serif`;
+        ctx.fillStyle = bestText(C('card')||'#0a1a30', C('text')).color;
+        if(a) ctx.fillText(a, icx, iy + big*0.4 + big*0.72);
+        if(rest){ ctx.font = `500 ${base2*0.85}px "Cairo", sans-serif`;
+          ctx.fillStyle = bestText(C('card')||'#0a1a30', C('handle')).color;
+          ctx.fillText(rest, icx, iy + big*0.4 + big*0.72 + base2*1.25); }
+      } else if(S.info.type==='term'){
+        const term=(S.info.a||'').trim(), def=(S.info.b||'').trim();
+        ctx.font = `700 ${Math.max(16, qSize*0.42)}px "Cairo", sans-serif`;
+        ctx.fillStyle = accent;
+        ctx.fillText(term, icx, iy + base2*0.3);
+        if(def){
+          ctx.font = `500 ${base2*0.9}px "Cairo", sans-serif`;
+          ctx.fillStyle = bestText(C('card')||'#0a1a30', C('text')).color;
+          ctx.fillText(def, icx, iy + base2*0.3 + base2*1.5);
+        }
+      }
+      ctx.restore();
+    }
+  }
+
   // ---- footer
   if(S.showLogo){
     ctx.save();
@@ -752,7 +813,7 @@ function quoteOfDay(){
 
 /* ============================ share ============================ */
 function encodeDesign(){
-  const o={v:1,t:S.text,p:{n:S.profile.name,h:S.profile.handle,v:S.profile.verified},tpl:S.tpl,f:S.font,sz:S.size,sc:S.scale,ld:S.leading,al:S.align,hl:S.hl,col:S.col,k:S.kind,a:S.attrib,o2:S.orn2};
+  const o={v:1,t:S.text,p:{n:S.profile.name,h:S.profile.handle,v:S.profile.verified},tpl:S.tpl,f:S.font,sz:S.size,sc:S.scale,ld:S.leading,al:S.align,hl:S.hl,col:S.col,k:S.kind,a:S.attrib,o2:S.orn2,inf:S.info};
   return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
 function decodeDesign(str){
@@ -765,7 +826,7 @@ function decodeDesign(str){
     if(o.sc) S.scale=o.sc; if(o.ld) S.leading=o.ld; if(o.al) S.align=o.al;
     if(o.hl) S.hl=Object.assign({},S.hl,o.hl);
     if(o.col) S.col=Object.assign({},S.col,o.col);
-    if(o.k) S.kind=o.k; if(o.a!==undefined) S.attrib=o.a; if(o.o2) S.orn2=o.o2;
+    if(o.k) S.kind=o.k; if(o.a!==undefined) S.attrib=o.a; if(o.o2) S.orn2=o.o2; if(o.inf) S.info=Object.assign({type:'none',a:'',b:''},o.inf);
     return true;
   }catch(e){ return false; }
 }
@@ -1188,6 +1249,14 @@ function syncUI(){
         b.onclick=()=>{ S.tpl=t.id; pushHistory(); syncUI(); render(); }; kt.appendChild(b); });
     }
   }
+  const irow=$('infoKinds');
+  if(irow && !irow.childElementCount){
+    INFO_TYPES.forEach(t=>{ const b=document.createElement('button'); b.className='chip'; b.textContent=t.label; b.dataset.info=t.id;
+      b.onclick=()=>{ S.info.type=t.id; pushHistory(); syncUI(); render(); }; irow.appendChild(b); });
+  }
+  if(irow) [...irow.children].forEach(b=>b.setAttribute('aria-pressed', b.dataset.info===(S.info&&S.info.type||'none')?'true':'false'));
+  if($('infoA')) $('infoA').value=(S.info&&S.info.a)||'';
+  if($('infoB')) $('infoB').value=(S.info&&S.info.b)||'';
   const orow=$('ornRow'); if(orow && !orow.childElementCount){
     ORNAMENTS.forEach(o=>{ const b=document.createElement('button'); b.className='chip'; b.textContent=o.label;
       b.dataset.orn=o.id; b.onclick=()=>{ S.orn2=o.id; pushHistory(); syncUI(); render(); }; orow.appendChild(b); });
@@ -1232,6 +1301,8 @@ function init(){
   if($('genBtn')) $('genBtn').onclick=runGenerator;
   if($('calBuild')) $('calBuild').onclick=buildMonth;
   if($('calCsv')) $('calCsv').onclick=calCsv;
+  if($('infoA')) $('infoA').addEventListener('input', e=>{ S.info.a=e.target.value; schedule(); });
+  if($('infoB')) $('infoB').addEventListener('input', e=>{ S.info.b=e.target.value; schedule(); });
   if($('capBtn')) $('capBtn').onclick=()=>{ $('capOut').value=buildCaption(); toast('جاهز — انسخه'); };
   if($('capCopy')) $('capCopy').onclick=async()=>{
     const v=$('capOut').value||buildCaption(); $('capOut').value=v;
