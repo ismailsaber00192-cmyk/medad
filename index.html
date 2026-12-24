@@ -119,6 +119,7 @@ body.light .dock{background:linear-gradient(180deg,rgba(244,241,234,0),rgba(244,
     <button data-tab="design" aria-pressed="true">التصميم</button>
     <button data-tab="text">النص</button>
     <button data-tab="identity">الهوية</button>
+    <button data-tab="profiles">بروفايل</button>
     <button data-tab="library">المكتبة</button>
     <button data-tab="export">التصدير</button>
   </div>
@@ -187,6 +188,24 @@ body.light .dock{background:linear-gradient(180deg,rgba(244,241,234,0),rgba(244,
     </div>
   </div>
 
+  <div class="panel" id="panel-profiles" hidden>
+    <div class="card">
+      <div class="lbl"><b>البروفايلات</b><i>هوية + براند كيت محفوظ</i></div>
+      <div class="row" id="profs" style="margin-bottom:8px"></div>
+      <button class="chip" id="profSave">احفظ الحالي كبروفايل</button>
+      <div class="lbl" style="margin-top:12px"><b>لوجو/ووترمارك البروفايل</b><i>يظهر أسفل البطاقة</i></div>
+      <input type="text" id="logoText" placeholder="نص اللوجو (مثال: الجمل ستور)">
+      <div class="row" style="margin-top:8px">
+        <button class="chip" id="logoOn">اللوجو ظاهر</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lbl"><b>البراند كيت</b><i>ألوان وخط البروفايل</i></div>
+      <div class="row" id="kitColors"></div>
+      <div class="row" style="margin-top:8px" id="kitTpls"></div>
+    </div>
+  </div>
+
   <div class="panel" id="panel-library" hidden>
     <div class="card">
       <div class="lbl"><b>بنك الاقتباسات</b><i id="bankCount"></i></div>
@@ -229,6 +248,6 @@ body.light .dock{background:linear-gradient(180deg,rgba(244,241,234,0),rgba(244,
   </div></div>
 </div>
 <div class="toast" id="toast"></div>
-<script src="app.js?v=1798153407"></script>
+<script src="app.js?v=1798153576"></script>
 </body>
 </html>
