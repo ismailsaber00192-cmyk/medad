@@ -611,7 +611,7 @@ function renderTo(canvas, W, H, img){
   });
 
   // ---- attribution
-  if(S.attrib && S.attrib.trim()){
+  if(S.attrib && S.attrib.trim() && !(S.info && S.info.type && S.info.type!=='none')){
     const as = Math.max(11, qSize*0.30);
     const ay = ry + as*1.5;
     if(ay < area.y + area.h - footerH*1.3){
@@ -629,14 +629,16 @@ function renderTo(canvas, W, H, img){
     const iw = area.w - pad*2;
     const icx = cx;
     const base2 = Math.max(14, qSize*0.34);
-    let iy = ry + (S.attrib? base2*1.9 : base2*0.9);
-    const bottomLimit = area.y + area.h - footerH*1.6;
+    let iy = ry + base2*0.7;
+    const bottomLimit = area.y + area.h - footerH*1.9;
+    const estH = S.info.type==='price' ? base2*3.6 : (S.info.type==='score' ? base2*4.2 : base2*3.2);
+    if(iy + estH > bottomLimit) iy = Math.max(area.y + area.h*0.5, bottomLimit - estH);
     if(iy < bottomLimit){
       ctx.save();
       ctx.textAlign='center'; ctx.textBaseline='middle';
       const accent = C('accent')||'#D4AF5F';
       if(S.info.type==='price'){
-        const big = Math.max(18, qSize*0.80);
+        const big = Math.max(18, qSize*0.62);
         ctx.font = `700 ${big}px "Cairo", sans-serif`;
         ctx.fillStyle = accent;
         const price = (S.info.a||'').trim();
@@ -644,11 +646,11 @@ function renderTo(canvas, W, H, img){
         ctx.fillText(price, icx, iy + big*0.35);
         if(note){
           ctx.font = `500 ${base2}px "Cairo", sans-serif`;
-          ctx.fillStyle = bestText(C('card')||'#0a1a30', C('handle')).color;
+          ctx.fillStyle = bestText(C('card')||'#0a1a30', C('text')).color;
           ctx.fillText(note, icx, iy + big*0.35 + big*0.72);
         }
       } else if(S.info.type==='score'){
-        const big = Math.max(20, qSize*0.8);
+        const big = Math.max(18, qSize*0.62);
         const a=(S.info.a||'').trim(), b2=(S.info.b||'').trim();
         const parts = a.split(/\s+/);
         const score = b2.match(/^(\d+\s*[-–:]\s*\d+)\s*(.*)$/);
@@ -661,7 +663,7 @@ function renderTo(canvas, W, H, img){
         ctx.fillStyle = bestText(C('card')||'#0a1a30', C('text')).color;
         if(a) ctx.fillText(a, icx, iy + big*0.4 + big*0.72);
         if(rest){ ctx.font = `500 ${base2*0.85}px "Cairo", sans-serif`;
-          ctx.fillStyle = bestText(C('card')||'#0a1a30', C('handle')).color;
+          ctx.fillStyle = bestText(C('card')||'#0a1a30', C('text')).color;
           ctx.fillText(rest, icx, iy + big*0.4 + big*0.72 + base2*1.25); }
       } else if(S.info.type==='term'){
         const term=(S.info.a||'').trim(), def=(S.info.b||'').trim();
