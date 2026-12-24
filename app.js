@@ -711,6 +711,26 @@ function decodeDesign(str){
   }catch(e){ return false; }
 }
 
+/* ============================ caption ============================ */
+function buildCaption(){
+  const first=(S.text||'').split('\n').map(t=>t.trim()).filter(Boolean)[0]||'';
+  const K=KINDS.find(k=>k.id===S.kind)||KINDS[0];
+  const tags=['#اقتباسات','#اقتباس','#كلام_من_القلب','#الجمل_ستور','#مداد'];
+  if(S.kind==='ayah') tags.push('#قرآن','#آية','#تدبر');
+  if(S.kind==='hadith') tags.push('#حديث','#سنة','#رسول_الله');
+  if(S.kind==='proverb') tags.push('#أمثال','#حكم');
+  if(S.kind==='dhikr') tags.push('#ذكر','#أذكار');
+  if(S.kind==='store') tags.push('#عرض','#خصم','#تخفيضات');
+  const t=(S.tpl||'');
+  if(['gold','navy','night'].includes(t)) tags.push('#تصميم','#هوية_بصرية');
+  if(['ramadan'].includes(t)) tags.push('#رمضان','#رمضان_كريم');
+  const attr=(S.attrib||'').trim();
+  let out = first ? first : 'اقتباس من مِداد';
+  if(attr) out += '\n— ' + attr;
+  if(K.badge) out += '\n(' + K.badge + ')';
+  out += '\n\n' + tags.join(' ');
+  return out;
+}
 /* ============================ UI ============================ */
 function $(id){ return document.getElementById(id); }
 function ar(n){ return String(n).replace(/[0-9]/g,'٠١٢٣٤٥٦٧٨٩'[+arguments[0]]); }
@@ -837,6 +857,12 @@ function init(){
   $('name').addEventListener('input', e=>{ S.profile.name=e.target.value; schedule(); });
   $('handle').addEventListener('input', e=>{ S.profile.handle=e.target.value; schedule(); });
   $('attrib').addEventListener('input', e=>{ S.attrib=e.target.value; schedule(); });
+  if($('capBtn')) $('capBtn').onclick=()=>{ $('capOut').value=buildCaption(); toast('جاهز — انسخه'); };
+  if($('capCopy')) $('capCopy').onclick=async()=>{
+    const v=$('capOut').value||buildCaption(); $('capOut').value=v;
+    try{ await navigator.clipboard.writeText(v); toast('اتنسخ'); }
+    catch(e){ $('capOut').select(); document.execCommand&&document.execCommand('copy'); toast('حدده وانسخه'); }
+  };
   if($('profSave')) $('profSave').onclick=()=>{ PROFS.push(curProfile()); saveProfs(); buildProfs(); toast('اتحفظ البروفايل'); };
   if($('logoText')) $('logoText').addEventListener('input', e=>{ S.profile.logoText=e.target.value; schedule(); });
   if($('logoOn')) $('logoOn').onclick=()=>{ S.showLogo=!S.showLogo; pushHistory(); syncUI(); render(); };
