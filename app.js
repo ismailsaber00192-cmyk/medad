@@ -209,12 +209,16 @@ function drawOrn2(ctx, W, H, area, quoteY, qs){
       ctx.beginPath(); ctx.arc(x+sx*len*0.55, y+sy*len*0.55, len*0.11, 0, 7); ctx.fill();
     });
   } else if(kind==='divider'){
-    const yy = (quoteY!==undefined ? quoteY - (qs||m*0.05)*0.45 : A.y + A.h*0.5);
-    const w=m*0.20;
-    ctx.beginPath(); ctx.moveTo(A.x+A.w/2-w,yy); ctx.lineTo(A.x+A.w/2-w*0.16,yy);
-    ctx.moveTo(A.x+A.w/2+w*0.16,yy); ctx.lineTo(A.x+A.w/2+w,yy); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(A.x+A.w/2,yy-w*0.07); ctx.lineTo(A.x+A.w/2+w*0.07,yy);
-    ctx.lineTo(A.x+A.w/2,yy+w*0.07); ctx.lineTo(A.x+A.w/2-w*0.07,yy); ctx.closePath(); ctx.fill();
+    // the card-kind badge already carries its own divider; drawing both makes them collide
+    const kb=(KINDS.find(k=>k.id===S.kind)||{}).badge;
+    if(!kb){
+      const yy = (quoteY!==undefined ? quoteY - (qs||m*0.05)*0.45 : A.y + A.h*0.5);
+      const w=m*0.20;
+      ctx.beginPath(); ctx.moveTo(A.x+A.w/2-w,yy); ctx.lineTo(A.x+A.w/2-w*0.16,yy);
+      ctx.moveTo(A.x+A.w/2+w*0.16,yy); ctx.lineTo(A.x+A.w/2+w,yy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(A.x+A.w/2,yy-w*0.07); ctx.lineTo(A.x+A.w/2+w*0.07,yy);
+      ctx.lineTo(A.x+A.w/2,yy+w*0.07); ctx.lineTo(A.x+A.w/2-w*0.07,yy); ctx.closePath(); ctx.fill();
+    }
   } else if(kind==='arch'){
     const r=m*0.15, cy=A.y+m*0.10;
     ctx.beginPath(); ctx.arc(A.x+A.w/2, cy, r, Math.PI*1.05, Math.PI*1.95); ctx.stroke();
@@ -561,12 +565,17 @@ function renderTo(canvas, W, H, img){
       ctx.save();
       ctx.font = `600 ${bs}px "Cairo", sans-serif`;
       ctx.textAlign='center'; ctx.textBaseline='middle';
+      const bw = ctx.measureText(K.badge).width;
+      // opaque backing in the card colour so template rules never strike through the badge
+      if(C('card')){
+        ctx.globalAlpha=1; ctx.fillStyle=C('card');
+        rr(ctx, cx-bw/2-bs*0.75, by-bs*0.92, bw+bs*1.5, bs*1.84, bs*0.35); ctx.fill();
+      }
       ctx.globalAlpha=.95; ctx.fillStyle=C('accent');
       ctx.fillText(K.badge, cx, by);
-      const bw = ctx.measureText(K.badge).width;
       ctx.globalAlpha=.32; ctx.strokeStyle=C('accent'); ctx.lineWidth=Math.max(1, bs*0.07);
-      ctx.beginPath(); ctx.moveTo(cx+bw/2+bs*0.7, by); ctx.lineTo(cx+bw/2+bs*0.7+bs*1.6, by); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(cx-bw/2-bs*0.7, by); ctx.lineTo(cx-bw/2-bs*0.7-bs*1.6, by); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx+bw/2+bs*0.95, by); ctx.lineTo(cx+bw/2+bs*0.95+bs*1.6, by); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx-bw/2-bs*0.95, by); ctx.lineTo(cx-bw/2-bs*0.95-bs*1.6, by); ctx.stroke();
       ctx.restore();
     }
   }
