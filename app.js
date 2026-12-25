@@ -414,11 +414,19 @@ function circleAvatar(ctx,cx,cy,d,img){
 }
 
 function tick(ctx,x,y,s,color){
+  // verified mark: solid blue disc, clean white check, no ring — proportions of the real mark
+  const r=s/2, cx=x+r, cy=y+r;
   ctx.save();
-  ctx.fillStyle='#1D9BF0';
-  ctx.beginPath(); ctx.arc(x+s/2,y,s/2,0,7); ctx.fill();
-  ctx.strokeStyle='#fff'; ctx.lineWidth=Math.max(2,s*0.13); ctx.lineCap='round'; ctx.lineJoin='round';
-  ctx.beginPath(); ctx.moveTo(x+s*0.26,y+s*0.52); ctx.lineTo(x+s*0.44,y+s*0.7); ctx.lineTo(x+s*0.76,y+s*0.32); ctx.stroke();
+  ctx.fillStyle=color || '#1D9BF0';
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#FFFFFF';
+  ctx.lineWidth=Math.max(1.5, s*0.105);
+  ctx.lineCap='round'; ctx.lineJoin='round'; ctx.miterLimit=2;
+  ctx.beginPath();
+  ctx.moveTo(cx-r*0.45, cy+r*0.03);
+  ctx.lineTo(cx-r*0.11, cy+r*0.36);
+  ctx.lineTo(cx+r*0.47, cy-r*0.33);
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -562,7 +570,7 @@ function renderTo(canvas, W, H, img){
     const startX = cx - totalW/2;
     ctx.textAlign='right';
     ctx.fillText(nm, startX + tw, y + nameSize*0.62);
-    if(S.profile.verified) tick(ctx, startX + tw + tickS*0.35, y + nameSize*0.62, tickS);
+    if(S.profile.verified) tick(ctx, startX + tw + tickS*0.30, y + nameSize*0.62 - tickS/2, tickS);
     ctx.restore();
     y += nameSize*1.25;
   }
