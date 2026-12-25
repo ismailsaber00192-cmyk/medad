@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798166683';   // stamped at deploy time, shown in the UI
+const BUILD='1798166818';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -409,7 +409,8 @@ function drawCard(ctx,W,H,skipOrn){
   ctx.restore();
   if(!skipOrn){
     // ornaments are clipped to the card: a crescent or an arc can never cross the edge
-    ctx.save(); rr(ctx,x+1,y+1,w-2,h-2,r*0.98); ctx.clip();
+    const fi = Math.min(w,h)*0.055;   // the inner frame line: nothing draws outside it
+    ctx.save(); rr(ctx,x+fi,y+fi,w-fi*2,h-fi*2,Math.max(4,r*0.6)); ctx.clip();
     drawOrnaments(ctx,x,y,w,h);
     ctx.restore();
   }
@@ -672,7 +673,7 @@ function renderTo(canvas, W, H, img){
   // frame line, the store footer owns the bottom band, the credit sits above it
   const framed = (t.orn==='frame' || t.orn==='double');
   const frameIn = Math.min(W,H)*0.055 + Math.max(6, base*0.014);   // inner frame line + clear air, on every template
-  const footerInset = Math.max(pad*0.72, base*0.062);
+  const footerInset = Math.max(pad*0.72, base*0.062) + footerSize*0.30;
   const footerBaseY = area.y + area.h - footerInset - base*0.022;
   const footerTopY = footerBaseY - footerSize*0.62;
   const topMin = area.y + frameIn + Math.max(gapA*0.85, pad*0.30);
@@ -1083,7 +1084,8 @@ function renderTo(canvas, W, H, img){
     ctx.restore();
   }
   drawWatermark(ctx, area, pad);
-  ctx.save(); rr(ctx, area.x+1, area.y+1, area.w-2, area.h-2, (area.r||base*0.02)*0.98); ctx.clip();
+  const fi2 = Math.min(area.w,area.h)*0.055;
+  ctx.save(); rr(ctx, area.x+fi2, area.y+fi2, area.w-fi2*2, area.h-fi2*2, Math.max(4,(area.r||base*0.02)*0.6)); ctx.clip();
   drawOrn2(ctx, W, H, area, y, qSize);
   ctx.restore();
   return {rows, qSize};
