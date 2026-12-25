@@ -676,7 +676,7 @@ function renderTo(canvas, W, H, img){
     const next = qSize*1.03;
     if(next > qCap) break;
     const lay = buildRows(next);
-    if(!lay.fits || lay.rows.length !== rowCount) break;
+    if(!lay.fits) break;
     qSize = next; rows = lay.rows; qH = lay.h; meta = lay;
   }
 
@@ -869,8 +869,8 @@ function renderTo(canvas, W, H, img){
   // ---- footer
   if(S.showLogo){
     ctx.save();
-    ctx.globalAlpha=.75;
-    ctx.font = `600 ${footerH*0.62}px "Cairo", sans-serif`;
+    ctx.globalAlpha=.88;
+    ctx.font = `600 ${Math.max(footerH*0.62, base*0.028)}px "Cairo", sans-serif`;
     ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle=C('handle');
     const t2 = tpl();
     const inset = (t2.orn==='frame'||t2.orn==='double') ? Math.min(area.w,area.h)*0.085 : pad*0.72;
@@ -893,8 +893,15 @@ LOGO_AV.src = 'logo-avatar.png';
 
 function render(){
   const s = sizeDef();
-  renderTo(document.getElementById('stage'), s.w, s.h, currentImg);
+  const lay = renderTo(document.getElementById('stage'), s.w, s.h, currentImg);
   document.getElementById('stageNote').textContent = s.ar;
+  // the size control must never look live when the text already fills the canvas
+  const want = Math.min(s.w,s.h)*(s.h > s.w*1.25 ? 0.118 : 0.082)*(S.scale/100);
+  const squeezed = !!(lay && lay.qSize && lay.qSize < want*0.985);
+  const note = document.getElementById('scaleNote');
+  if(note){ note.textContent = squeezed ? (arNum(S.scale)+'٪ — أقصى حجم يظهر كامل') : (arNum(S.scale)+'٪'); note.classList.toggle('lim', squeezed); }
+  const sc = document.getElementById('scale'); if(sc) sc.classList.toggle('lim', squeezed);
+  return lay;
 }
 
 function toBlob(W,H){
@@ -1596,10 +1603,17 @@ function init(){
 
   document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ activeTab=b.dataset.tab; syncUI(); if(activeTab==='library') refreshLib(); });
 
-  $('text').addEventListener('input', e=>{ S.text=e.target.value; S.lines=[]; schedule(); buildLines(); });
+  let saveT=null;
+  const queueSave=()=>{ clearTimeout(saveT); saveT=setTimeout(()=>{
+    if(S.kind==='ayah' && !isQuranText(S.text)){ S.kind='quote'; }
+    if(S.kind!=='ayah' && AYAH_REF.test(S.attrib||'') && !isQuranText(S.text)) S.attrib='';
+    if(S.kind!=='store' && S.info && S.info.type!=='none') S.info={type:'none',a:'',b:''};
+    saveLocal();
+  },450); };
+  $('text').addEventListener('input', e=>{ S.text=e.target.value; S.lines=[]; schedule(); buildLines(); queueSave(); });
   $('name').addEventListener('input', e=>{ S.profile.name=e.target.value; schedule(); });
   $('handle').addEventListener('input', e=>{ S.profile.handle=e.target.value; schedule(); });
-  $('attrib').addEventListener('input', e=>{ S.attrib=e.target.value; schedule(); });
+  $('attrib').addEventListener('input', e=>{ S.attrib=e.target.value; schedule(); queueSave(); });
   if($('pdfBtn')) $('pdfBtn').onclick=exportPdf;
   if($('mp4Btn')) $('mp4Btn').onclick=exportVideo;
   if($('batchBtn')) $('batchBtn').onclick=exportBatch;
