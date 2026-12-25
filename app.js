@@ -261,6 +261,8 @@ function drawOrn2(ctx, W, H, area, quoteY, qs){
 }
 
 function tpl(){ return TEMPLATES.find(t=>t.id===S.tpl) || TEMPLATES[0]; }
+const QURAN_SAFE = ['notonaskh'];
+function quranFont(){ return QURAN_SAFE.includes(S.font) ? fontDef() : (FONTS.find(f=>f.id==='notonaskh')||fontDef()); }
 function fontDef(){ return FONTS.find(f=>f.id===S.font) || FONTS[0]; }
 function sizeDef(){ return SIZES.find(s=>s.id===S.size) || SIZES[0]; }
 function C(key){
@@ -522,7 +524,7 @@ function drawHighlight(ctx, box, size, baseline, color, shape, alpha, onLight){
 function renderTo(canvas, W, H, img){
   const ctx = canvas.getContext('2d');
   canvas.width = W; canvas.height = H;
-  const t = tpl(), f = fontDef();
+  const t = tpl(), f = (S.kind==='ayah' ? quranFont() : fontDef());
 
   drawBg(ctx,W,H);
   const card = drawCard(ctx,W,H);
@@ -546,36 +548,57 @@ function renderTo(canvas, W, H, img){
   const availQH = area.h - pad*2 - headerH - gapQ - footerH;
 
   // ---- quote layout (auto-fit)
-  const logical = S.text.split('\n').map((tx,i)=>{
+  // Quran verses keep their exact mushaf text in the data; two secondary recitation marks
+  // (ۭ iqlab, ۢ small high meem) are not positioned correctly by the browser shaper, so the
+  // drawing drops only those two marks and keeps every letter and harakah.
+  const drawText = (S.kind==='ayah') ? S.text.replace(/[\u06ED\u06E2]/g,'') : S.text;
+  const logical = drawText.split('\n').map((tx,i)=>{
     const o = (S.lines && S.lines[i]) || {};
     return {text: tx, scale:o.scale||1, weight:o.weight||0, align:o.align||S.align};
   }).filter(l=>l.text.trim()!=='' || true);
-
-  let qSize = base*(tall ? 0.118 : 0.082)*(S.scale/100);
-  let rows = [];
-  for(let guard=0; guard<60; guard++){
-    rows = [];
-    logical.forEach((l,li)=>{
-      if(!l.text.trim()){ rows.push({text:'', size:qSize, weight:0, li, blank:true}); return; }
-      const w = l.weight || (700);
-      const parts = wrapLogical(ctx, l.text, availW/(l.scale||1), qSize*(l.scale||1), f.css, w);
-      parts.forEach(p=>rows.push({text:p, size:qSize*(l.scale||1), weight:w, li, align:l.align}));
-    });
-    let h=0;
-    rows.forEach(r=>{ h += (r.blank? qSize*0.4 : r.size*S.leading); });
-    if(h <= availQH && rows.every(r=> !r.text || measureRow(ctx,r).w <= availW)) break;
-    qSize *= 0.95;
-    if(qSize < base*0.03) break;
-  }
 
   function measureRow(ctx,r){
     ctx.font = `${r.weight||700} ${r.size}px "${f.css}", serif`;
     return {w: ctx.measureText(r.text).width};
   }
 
-  let qH = 0; rows.forEach(r=>{ qH += (r.blank? qSize*0.4 : r.size*S.leading); });
+  const buildRows = (size)=>{
+    const out = [];
+    logical.forEach((l,li)=>{
+      if(!l.text.trim()){ out.push({text:'', size, weight:0, li, blank:true}); return; }
+      const w = l.weight || (700);
+      const parts = wrapLogical(ctx, l.text, availW/(l.scale||1), size*(l.scale||1), f.css, w);
+      parts.forEach(p=>out.push({text:p, size:size*(l.scale||1), weight:w, li, align:l.align}));
+    });
+    let h=0; out.forEach(r=>{ h += (r.blank? size*0.4 : r.size*S.leading); });
+    const fits = h <= availQH && out.every(r=> !r.text || measureRow(ctx,r).w <= availW);
+    return {rows:out, h, fits};
+  };
 
-  const totalH = headerH + gapQ + qH + footerH;
+  const qCap = (tall ? base*0.215 : Math.min(area.h*0.26, area.w*0.20))*(S.scale/100);
+  let qSize = base*(tall ? 0.118 : 0.082)*(S.scale/100);
+  let rows = [], qH = 0;
+  for(let guard=0; guard<60; guard++){
+    const lay = buildRows(qSize); rows = lay.rows; qH = lay.h;
+    if(lay.fits) break;
+    qSize *= 0.95;
+    if(qSize < base*0.03) break;
+  }
+  // short quotes grow into the spare height, but keep the same line breaks the fit chose
+  const rowCount = rows.length;
+  for(let guard=0; guard<90; guard++){
+    const next = qSize*1.03;
+    if(next > qCap) break;
+    const lay = buildRows(next);
+    if(!lay.fits || lay.rows.length !== rowCount) break;
+    qSize = next; rows = lay.rows; qH = lay.h;
+  }
+
+  const KB = KINDS.find(k=>k.id===S.kind) || KINDS[0];
+  const badgeOn = !!(KB.badge && (S.kind!=='ayah' || quranAllowed()));
+  const badgeBs = Math.max(base*0.024, qSize*0.28);
+  const badgeH = badgeOn ? badgeBs*2.15 : 0;
+  const totalH = headerH + gapQ + badgeH + qH + footerH;
   let y = area.y + (area.h - totalH)/2;
 
   // ---- avatar
@@ -617,10 +640,10 @@ function renderTo(canvas, W, H, img){
   // ---- quote
   const textColor = C('text');
   const K = KINDS.find(k=>k.id===S.kind) || KINDS[0];
-  if(K.badge && (S.kind!=='ayah' || quranAllowed())){
-    const bs = Math.max(12, qSize*0.28);
-    const by = y - bs*1.35;
-    if(by - bs*0.9 > area.y + qSize*0.15){
+  if(badgeOn){
+    const bs = badgeBs;
+    const by = y + badgeH*0.44;
+    {
       ctx.save();
       ctx.font = `600 ${bs}px "Cairo", sans-serif`;
       ctx.textAlign='center'; ctx.textBaseline='middle';
@@ -637,6 +660,7 @@ function renderTo(canvas, W, H, img){
       ctx.beginPath(); ctx.moveTo(cx-bw/2-bs*0.95, by); ctx.lineTo(cx-bw/2-bs*0.95-bs*1.6, by); ctx.stroke();
       ctx.restore();
     }
+    y += badgeH;
   }
   let hlIdx = Math.min(S.hl.line, rows.length-1);
   if(S.hl.line<0){
@@ -1382,6 +1406,8 @@ function syncUI(){
   const at=document.querySelector('#tabs button[aria-pressed="true"]');
   if(at && at.scrollIntoView) at.scrollIntoView({inline:'center',block:'nearest'});
   buildPresets(); buildTemplates(); buildFonts(); buildLines();
+  const qh=document.getElementById('quranHint');
+  if(qh) qh.hidden = !(S.kind==='ayah' && !QURAN_SAFE.includes(S.font));
   if(activeTab==='gallery') buildGallery();
   if(activeTab==='calendar') buildCalendar();
   if(activeTab==='generator') buildGenerator();

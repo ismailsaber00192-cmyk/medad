@@ -38,6 +38,7 @@ canvas#stage{display:block;max-width:100%;max-height:44vh;width:auto;height:auto
   background:rgba(4,8,15,.55);padding:3px 8px;border-radius:99px}
 .panel{padding:2px 0 8px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:11px 12px;margin:9px 0}
+.qhint{margin-top:7px;font-size:11px;line-height:1.65;color:var(--muted);border-inline-start:2px solid var(--gold);padding-inline-start:8px}
 .lbl{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 8px}
 .lbl b{font-size:12.5px}.lbl i{font-style:normal;font-size:10.5px;color:var(--muted)}
 .row{display:flex;gap:7px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
@@ -155,7 +156,7 @@ body.simple .tabs button[data-adv]{display:none}
     </div>
     <div class="card"><div class="lbl"><b>بريستات جاهزة</b><i>بضغطة</i></div><div class="presets" id="presets"></div></div>
     <div class="card"><div class="lbl"><b>القوالب</b><i>١٠ قوالب</i></div><div class="tpls" id="templates"></div></div>
-    <div class="card"><div class="lbl"><b>الخط</b><i>٢٠ خط عربي</i></div><div class="row" id="fonts"></div></div>
+    <div class="card"><div class="lbl"><b>الخط</b><i>٢٠ خط عربي</i></div><div class="row" id="fonts"></div><div class="qhint" id="quranHint" hidden>الآية بتترسم بخط «نسخ نوتو» تلقائيًا، لأنه الوحيد اللي بيرسم علامات المصحف (ۭ ۢ ۟) صح.</div></div>
     <div class="card adv">
       <div class="lbl"><b>التظليل</b><i></i></div>
       <div class="row" id="shapes" style="margin-bottom:8px"></div>
@@ -345,6 +346,6 @@ body.simple .tabs button[data-adv]{display:none}
   </div></div>
 </div>
 <div class="toast" id="toast"></div>
-<script src="app.js?v=1798157496"></script>
+<script src="app.js?v=1798157824"></script>
 </body>
 </html>
