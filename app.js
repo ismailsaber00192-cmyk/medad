@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798168803';   // stamped at deploy time, shown in the UI
+const BUILD='1798169212';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -616,6 +616,16 @@ function drawHighlight(ctx, box, size, baseline, color, shape, alpha, onLight){
   ctx.restore();
 }
 
+// the brand's reserved corner: one geometry, used by the mark itself and by anything that
+// must stay out of its way (the highlight band). The mark is never behind anything.
+function wmGeom(area){
+  const v = S.wmV || 2;
+  const lineX = area.x + area.w*0.055, lineY = area.y + area.h - area.h*0.055;
+  const edgeGap = Math.max(area.h*0.030, Math.min(area.w,area.h)*0.020);
+  const s = Math.min(area.w, area.h) * (v===1 ? 0.155 : 0.125);
+  const x = lineX + edgeGap, yb = lineY - edgeGap;
+  return {x0:x, y0:yb-s, x1:x+s, y1:yb, s, edgeGap, v};
+}
 function drawWatermark(ctx, area, pad){
   if(!S.wm) return;
   const v = S.wmV || 2;
@@ -952,8 +962,13 @@ function renderTo(canvas, W, H, img){
     const by1 = geo[geo.length-1].baseline + meta.blkDesc + meta.padY;
     const bcx = (bx0+bx1)/2;
     const maxRx = Math.max(qSize*0.5, Math.min(bcx-cx0, cx1-bcx));
+    // the brand's corner is reserved: the band is clipped above the mark, at every size
+    const wmG = wmGeom(area);
+    const clipTop = area.y+clipIn*0.5;
+    const clipBot = Math.min(area.y+area.h-clipIn, wmG.y0 - wmG.edgeGap);
+    window.__L = Object.assign(window.__L||{}, {bandY0:Math.round(by0), bandY1:Math.round(by1), bandClipBot:Math.round(clipBot), wmTop:Math.round(wmG.y0), wmLeft:Math.round(wmG.x0), bandMarkGap:Math.round(wmG.y0 - by1)});
     ctx.save();
-    rr(ctx, cx0, area.y+clipIn*0.5, cx1-cx0, area.h-clipIn, base*0.02); ctx.clip();
+    rr(ctx, cx0, clipTop, cx1-cx0, Math.max(1,clipBot-clipTop), base*0.02); ctx.clip();
     drawHighlight(ctx, {x0:bx0, x1:bx1, y0:by0, y1:by1, maxRx}, qSize, geo[geo.length-1].baseline, hlColor(),
       S.hl.shape||'swipe', (S.hl.alpha==null?0.55:S.hl.alpha), !isDark(C('card')||'#0a1a30'));
     ctx.restore();
