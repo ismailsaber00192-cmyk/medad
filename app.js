@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798168668';   // stamped at deploy time, shown in the UI
+const BUILD='1798168803';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -413,8 +413,9 @@ function drawCard(ctx,W,H,skipOrn){
   ctx.restore();
   if(!skipOrn){
     // ornaments are clipped to the card: a crescent or an arc can never cross the edge
-    const fi = Math.min(w,h)*0.055;   // the inner frame line: nothing draws outside it
-    ctx.save(); rr(ctx,x+fi,y+fi,w-fi*2,h-fi*2,Math.max(4,r*0.6)); ctx.clip();
+    // the inner frame line is inset by 5.5% of the card's WIDTH horizontally and HEIGHT
+    // vertically (exactly how the frame itself is drawn), so the clip and the line coincide
+    ctx.save(); rr(ctx,x+w*0.055,y+h*0.055,w*0.89,h*0.89,Math.max(4,r*0.6)); ctx.clip();
     drawOrnaments(ctx,x,y,w,h);
     ctx.restore();
   }
@@ -622,9 +623,12 @@ function drawWatermark(ctx, area, pad){
   const ink = isDark(cardBg) ? '#F3E3B8' : '#0B1A2E';
   const gold = '#C9A227';
   // on a tall card the corner mark steps down so it never crowds the footer line
-  const tallCard = area.h > area.w*1.25;
+  // the mark sits on the same margin as the footer: its box bottom on the footer's ink line,
+  // its left edge inside the frame's inner line, so it can never cross either border
+  const lineX = area.x + area.w*0.055, lineY = area.y + area.h - area.h*0.055;
+  const edgeGap = Math.max(area.h*0.030, Math.min(area.w,area.h)*0.020);
   const s = Math.min(area.w, area.h) * (v===1 ? 0.155 : 0.125);
-  const x = area.x + pad*0.42, yb = area.y + area.h - pad*0.42;
+  const x = lineX + edgeGap, yb = lineY - edgeGap;
   const k = s/WM_VB[2];
   ctx.save();
   ctx.translate(x, yb - s);
@@ -680,7 +684,9 @@ function renderTo(canvas, W, H, img){
   // reads symmetric: the avatar's air above equals the footer's air below, on every size
   const frameTopY = framed ? area.y + area.h*0.055 : area.y + area.h*0.022;
   const innerBottomY = framed ? area.y + area.h - area.h*0.055 : area.y + area.h - area.h*0.022;
-  const edgeGap = Math.max(gapA*0.85, area.h*0.022);
+  // the gap is a fraction of the card's height, the same quantity the frame inset uses, so it
+  // keeps its proportion on wide/short cards instead of collapsing (630- and 720-tall sizes)
+  const edgeGap = Math.max(area.h*0.030, base*0.020);
   const topMin = frameTopY + edgeGap;
   const footerBaseY = innerBottomY - edgeGap - footerSize*0.45;
   const footerTopY = footerBaseY - footerSize*0.62;
