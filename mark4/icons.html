@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:transparent}
+.i{display:grid;place-items:center;background:#081527}
+.i svg{width:62%;height:62%}
+</style></head><body>
+<div class="i" id="i512" style="width:512px;height:512px"></div>
+<div class="i" id="i192" style="width:192px;height:192px"></div>
+<div class="i" id="i180" style="width:180px;height:180px"></div>
+<div class="i" id="i32" style="width:32px;height:32px"></div>
+<script>
+fetch('brand/mark-small.svg').then(r=>r.text()).then(t=>{
+  const paint=t.replace('currentColor','#F3E3B8');
+  ['i512','i192','i180','i32'].forEach(id=>document.getElementById(id).innerHTML=paint);
+  document.title='ready';
+});
+</script></body></html>

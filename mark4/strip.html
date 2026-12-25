@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;font-family:system-ui;display:flex;gap:0}
+.p{padding:26px 30px;display:flex;align-items:flex-end;gap:34px}
+.d{background:#081527}.l{background:#fff}
+.c{text-align:center}.c span{display:block;font-size:11px;margin-top:8px;opacity:.6}
+.n{color:#F3E3B8}.k{color:#0B1A2E}
+</style></head><body>
+<div class="p d" id="dark"></div><div class="p l" id="light"></div>
+<script type="module">
+const t=await fetch('../brand/mark-wm.svg').then(r=>r.text());
+const mk=(px,cls)=>{const d=document.createElement('div');d.className='c';
+  const s=document.createElement('div');s.style.width=px+'px';s.style.height=px+'px';s.className=cls;
+  s.innerHTML=t.replace('currentColor','currentColor');
+  const l=document.createElement('span');l.textContent=px+' px';d.append(s,l);return d;};
+[40,64,96].forEach(px=>document.getElementById('dark').appendChild(mk(px,'n')));
+[40,64,96].forEach(px=>document.getElementById('light').appendChild(mk(px,'k')));
+document.getElementById('dark').style.color='#F3E3B8';
+document.getElementById('light').style.color='#0B1A2E';
+</script></body></html>
