@@ -140,7 +140,7 @@ function buildProfs(){
     const b=document.createElement('button'); b.className='chip'; b.textContent=p.name||('بروفايل '+(idx+1));
     b.onclick=()=>{ applyProfile(p); };
     const x=document.createElement('button'); x.className='chip'; x.textContent='×'; x.title='امسح';
-    x.onclick=(ev)=>{ ev.stopPropagation(); PROFS=PROFS.filter(q=>q.id!==p.id); saveProfs(); buildProfs(); };
+    x.onclick=(ev)=>{ ev.stopPropagation(); if(!confirm('تمسح بروفايل «'+(p.name||'')+'»؟')) return; PROFS=PROFS.filter(q=>q.id!==p.id); saveProfs(); buildProfs(); toast('اتمسح البروفايل'); };
     box.appendChild(b); box.appendChild(x);
   });
 }
@@ -374,7 +374,7 @@ function drawOrnaments(ctx,x,y,w,h){
   ctx.restore();
 }
 
-function drawCard(ctx,W,H){
+function drawCard(ctx,W,H,skipOrn){
   const card = C('card');
   if(!card) return null;
   const m = Math.round(Math.min(W,H)*0.055);
@@ -383,11 +383,45 @@ function drawCard(ctx,W,H){
   ctx.shadowColor='rgba(0,0,0,.42)'; ctx.shadowBlur=W*0.045; ctx.shadowOffsetY=W*0.014;
   ctx.fillStyle=card; rr(ctx,x,y,w,h,r); ctx.fill();
   ctx.restore();
-  drawOrnaments(ctx,x,y,w,h);
+  if(!skipOrn) drawOrnaments(ctx,x,y,w,h);
   return {x,y,w,h,r};
 }
 
-function circleAvatar(ctx,cx,cy,d,img){
+// Scripture and hadith carry their own frame so the kind of text reads at a glance.
+function drawKindFrame(ctx, card, kind){
+  if(!card) return;
+  const {x,y,w,h}=card, a=C('accent')||'#D4AF5F', m=Math.min(w,h);
+  ctx.save();
+  ctx.strokeStyle=a; ctx.fillStyle=a; ctx.lineJoin='round';
+  if(kind==='ayah'){
+    // closed double rule, corner diamonds: quiet, symmetrical, nothing pictorial
+    const i1=m*0.028, i2=i1+m*0.017;
+    ctx.globalAlpha=.55; ctx.lineWidth=Math.max(1.4,w*0.0022);
+    rr(ctx,x+i1,y+i1,w-i1*2,h-i1*2,m*0.032); ctx.stroke();
+    ctx.globalAlpha=.28; ctx.lineWidth=Math.max(1,w*0.0013);
+    rr(ctx,x+i2,y+i2,w-i2*2,h-i2*2,m*0.028); ctx.stroke();
+    const d=m*0.0105;
+    ctx.globalAlpha=.8;
+    [[x+i1,y+i1],[x+w-i1,y+i1],[x+i1,y+h-i1],[x+w-i1,y+h-i1]].forEach(([px,py])=>{
+      ctx.beginPath(); ctx.moveTo(px,py-d); ctx.lineTo(px+d,py); ctx.lineTo(px,py+d); ctx.lineTo(px-d,py);
+      ctx.closePath(); ctx.fill();
+    });
+  } else if(kind==='hadith'){
+    // open corner brackets and a pointed tab on the top edge
+    const i=m*0.030, arm=m*0.072;
+    ctx.globalAlpha=.62; ctx.lineWidth=Math.max(1.8,w*0.0028);
+    [[x+i,y+i,1,1],[x+w-i,y+i,-1,1],[x+i,y+h-i,1,-1],[x+w-i,y+h-i,-1,-1]].forEach(([px,py,dx,dy])=>{
+      ctx.beginPath(); ctx.moveTo(px,py+dy*arm); ctx.lineTo(px,py); ctx.lineTo(px+dx*arm,py); ctx.stroke();
+    });
+    const tw=m*0.050, ty=y+i;
+    ctx.globalAlpha=.8;
+    ctx.beginPath(); ctx.moveTo(x+w/2-tw,ty); ctx.lineTo(x+w/2,ty-tw*0.6); ctx.lineTo(x+w/2+tw,ty); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x+w/2, ty+tw*0.62, Math.max(1.2,tw*0.09), 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function circleAvatar(ctx,cx,cy,d,img,contain){
   const r=d/2;
   ctx.save();
   // ring
@@ -399,9 +433,19 @@ function circleAvatar(ctx,cx,cy,d,img){
   ctx.save();
   ctx.beginPath(); ctx.arc(cx,cy,r-d*0.045,0,7); ctx.clip();
   if(img && img.complete && img.naturalWidth){
-    const s=Math.max((r*2)/img.naturalWidth,(r*2)/img.naturalHeight);
-    const iw=img.naturalWidth*s, ih=img.naturalHeight*s;
-    ctx.drawImage(img, cx-iw/2, cy-ih/2, iw, ih);
+    if(contain){   // the store mark is a wide wordmark: sit it inside the disc, never crop it
+      const cardC = C('card') || C('bg1');
+      ctx.fillStyle = shade(cardC, isDark(cardC) ? 26 : -18);
+      ctx.fillRect(cx-r,cy-r,r*2,r*2);
+      const box=d*0.74;
+      const s=Math.min(box/img.naturalWidth, box/img.naturalHeight);
+      const iw=img.naturalWidth*s, ih=img.naturalHeight*s;
+      ctx.drawImage(img, cx-iw/2, cy-ih/2, iw, ih);
+    } else {
+      const s=Math.max((r*2)/img.naturalWidth,(r*2)/img.naturalHeight);
+      const iw=img.naturalWidth*s, ih=img.naturalHeight*s;
+      ctx.drawImage(img, cx-iw/2, cy-ih/2, iw, ih);
+    }
   } else {
     const cardCol = C('card') || C('bg1');
     ctx.fillStyle = shade(cardCol, isDark(cardCol) ? 26 : -18);
@@ -423,7 +467,7 @@ function tick(ctx,x,y,s,color){
   ctx.fillStyle=color || '#1D9BF0';
   ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill();
   ctx.strokeStyle='#FFFFFF';
-  ctx.lineWidth=Math.max(1.5, s*0.105);
+  ctx.lineWidth=Math.max(1.8, s*0.115);
   ctx.lineCap='round'; ctx.lineJoin='round'; ctx.miterLimit=2;
   ctx.beginPath();
   ctx.moveTo(cx-r*0.45, cy+r*0.03);
@@ -529,7 +573,9 @@ function renderTo(canvas, W, H, img){
   const t = tpl(), f = (S.kind==='ayah' ? quranFont() : fontDef());
 
   drawBg(ctx,W,H);
-  const card = drawCard(ctx,W,H);
+  const kindFrame = (S.kind==='ayah' || S.kind==='hadith');
+  const card = drawCard(ctx,W,H,kindFrame);
+  if(kindFrame) drawKindFrame(ctx,card,S.kind);
 
   const area = card ? {x:card.x, y:card.y, w:card.w, h:card.h} : {x:W*0.06, y:H*0.06, w:W*0.88, h:H*0.88};
   const pad = Math.min(area.w,area.h) * (card?0.075:0.05);
@@ -561,7 +607,9 @@ function renderTo(canvas, W, H, img){
     const m = ctx.measureText(r.text);
     const inkL = (m.actualBoundingBoxLeft!=null && isFinite(m.actualBoundingBoxLeft)) ? m.actualBoundingBoxLeft : m.width;
     const inkR = (m.actualBoundingBoxRight!=null && isFinite(m.actualBoundingBoxRight)) ? m.actualBoundingBoxRight : 0;
-    return {w: inkL + inkR};
+    const asc = (m.actualBoundingBoxAscent!=null && isFinite(m.actualBoundingBoxAscent)) ? m.actualBoundingBoxAscent : r.size*0.80;
+    const desc = (m.actualBoundingBoxDescent!=null && isFinite(m.actualBoundingBoxDescent)) ? m.actualBoundingBoxDescent : r.size*0.30;
+    return {w: inkL + inkR, asc, desc};
   }
 
   const buildRows = (size)=>{
@@ -572,16 +620,31 @@ function renderTo(canvas, W, H, img){
       const parts = wrapLogical(ctx, l.text, availW/(l.scale||1), size*(l.scale||1), f.css, w);
       parts.forEach(p=>out.push({text:p, size:size*(l.scale||1), weight:w, li, align:l.align}));
     });
-    let h=0; out.forEach(r=>{ h += (r.blank? size*0.4 : r.size*S.leading); });
-    const fits = h <= availQH && out.every(r=> !r.text || measureRow(ctx,r).w <= availW);
-    return {rows:out, h, fits};
+    // one uniform band box for the whole block: the tallest ink ascent and the
+    // deepest descender in it, so every highlighted row gets the same band height
+    let blkAsc=0, blkDesc=0, maxSize=0;
+    out.forEach(r=>{ if(r.blank) return;
+      const mm = measureRow(ctx,r);
+      r.inkW=mm.w; r.asc=mm.asc; r.desc=mm.desc;
+      if(mm.asc>blkAsc) blkAsc=mm.asc;
+      if(mm.desc>blkDesc) blkDesc=mm.desc;
+      if(r.size>maxSize) maxSize=r.size;
+    });
+    if(!maxSize) maxSize=size;
+    const padY = maxSize*0.14;                 // even padding above and below the ink
+    const bandH = blkAsc + blkDesc + padY*2;   // the band is never smaller than this
+    const gap = Math.max(2, maxSize*0.07);     // air between two neighbouring bands
+    let h=0;
+    out.forEach(r=>{ r.rowH = r.blank ? maxSize*0.4 : Math.max(r.size*S.leading, bandH+gap); h += r.rowH; });
+    const fits = h <= availQH && out.every(r=> r.blank || r.inkW <= availW);
+    return {rows:out, h, fits, blkAsc, blkDesc, padY, bandH};
   };
 
-  const qCap = (tall ? base*0.215 : Math.min(area.h*0.26, area.w*0.20))*(S.scale/100);
+  const qCap = (tall ? base*0.26 : Math.min(area.h*0.26, area.w*0.20))*(S.scale/100);
   let qSize = base*(tall ? 0.118 : 0.082)*(S.scale/100);
-  let rows = [], qH = 0;
+  let rows = [], qH = 0, meta = {blkAsc:0, blkDesc:0, padY:0, bandH:0};
   for(let guard=0; guard<60; guard++){
-    const lay = buildRows(qSize); rows = lay.rows; qH = lay.h;
+    const lay = buildRows(qSize); rows = lay.rows; qH = lay.h; meta = lay;
     if(lay.fits) break;
     qSize *= 0.95;
     if(qSize < base*0.03) break;
@@ -593,7 +656,7 @@ function renderTo(canvas, W, H, img){
     if(next > qCap) break;
     const lay = buildRows(next);
     if(!lay.fits || lay.rows.length !== rowCount) break;
-    qSize = next; rows = lay.rows; qH = lay.h;
+    qSize = next; rows = lay.rows; qH = lay.h; meta = lay;
   }
 
   const KB = KINDS.find(k=>k.id===S.kind) || KINDS[0];
@@ -608,7 +671,9 @@ function renderTo(canvas, W, H, img){
   // ---- avatar
   const cx = area.x + area.w/2;
   if(S.showAvatar){
-    circleAvatar(ctx, cx, y + avD/2, avD, img);
+    const own = !!(img && img.complete && img.naturalWidth);
+    const logo = (!own && LOGO_AV && LOGO_AV.complete && LOGO_AV.naturalWidth) ? LOGO_AV : null;
+    circleAvatar(ctx, cx, y + avD/2, avD, own?img:logo, !own);
     y += avD + gapA;
   }
   // ---- name + tick
@@ -619,7 +684,7 @@ function renderTo(canvas, W, H, img){
     ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.fillStyle = C('name');
     const tw = ctx.measureText(nm).width;
-    const tickS = nameSize*0.62;
+    const tickS = nameSize*0.68;
     const totalW = tw + (S.profile.verified? tickS*1.35 : 0);
     const startX = cx - totalW/2;
     ctx.textAlign='right';
@@ -677,9 +742,10 @@ function renderTo(canvas, W, H, img){
   }
   let ry = y;
   rows.forEach((r,i)=>{
-    const rowH = r.blank ? qSize*0.4 : r.size*S.leading;
+    const rowH = r.rowH || (r.blank ? qSize*0.4 : r.size*S.leading);
     if(!r.blank){
-      const baseline = ry + r.size*0.82;
+      // the ink box is centred in its row, so the band has the same air above and below
+      const baseline = ry + (rowH - meta.bandH)/2 + meta.blkAsc + meta.padY;
       const al = r.align || S.align;
       ctx.save();
       ctx.font = `${r.weight||700} ${r.size}px "${f.css}", serif`;
@@ -689,18 +755,15 @@ function renderTo(canvas, W, H, img){
       const inkL = (m.actualBoundingBoxLeft!=null && isFinite(m.actualBoundingBoxLeft)) ? m.actualBoundingBoxLeft : m.width;
       const inkR = (m.actualBoundingBoxRight!=null && isFinite(m.actualBoundingBoxRight)) ? m.actualBoundingBoxRight : 0;
       const inkW = inkL + inkR;
-      const asc = (m.actualBoundingBoxAscent!=null && isFinite(m.actualBoundingBoxAscent)) ? m.actualBoundingBoxAscent : r.size*0.78;
-      const desc = (m.actualBoundingBoxDescent!=null && isFinite(m.actualBoundingBoxDescent)) ? m.actualBoundingBoxDescent : r.size*0.22;
       // anchor so the ink sits inside the safe margins
       let ax;
       if(al==='right') ax = area.x + area.w - pad;
       else if(al==='left') ax = area.x + pad + inkW;
       else ax = cx + inkW/2;
       const x0 = ax - inkL, x1 = ax + inkR;
-      const padY = r.size*0.14;
-      // the band is the real line box plus even padding, clamped to the row it owns
-      const y0 = Math.max(ry, baseline - asc - padY);
-      const y1 = Math.min(ry + rowH, baseline + desc + padY);
+      // the band is the block's full ink box plus even padding — never clipped to the row
+      const y0 = baseline - meta.blkAsc - meta.padY;
+      const y1 = baseline + meta.blkDesc + meta.padY;
       if(S.hl.on && i===hlIdx) drawHighlight(ctx, {x0, x1, y0, y1}, r.size, baseline, hlColor(), S.hl.shape, S.hl.alpha, !isDark(C('card')||'#0a1a30'));
       let rowText = textColor, onHl = false;
       if(S.hl.on && i===hlIdx){ onHl = true; rowText = bestText(hlEffective(), textColor).color; }
@@ -799,6 +862,10 @@ function renderTo(canvas, W, H, img){
 
 /* ============================ export ============================ */
 let currentImg = null;
+// default avatar: the real Elgaml Store mark, not a monogram
+let LOGO_AV = new Image();
+LOGO_AV.onload = ()=>{ try{ if(!S.profile.avatar) render(); }catch(e){} };
+LOGO_AV.src = 'logo-avatar.png';
 
 function render(){
   const s = sizeDef();
@@ -1255,12 +1322,16 @@ async function exportBatch(){
     S.text=(bits[0]||'').trim(); S.attrib=(bits[1]||'').trim();
     const c=canvasFor(s.w,s.h);
     const blob=await new Promise(res=>c.toBlob(res,'image/png'));
+    if(!blob) continue;
     const ab=await blob.arrayBuffer();
+    if(!ab || !ab.byteLength) continue;
     files.push({name:`medad-${String(i+1).padStart(2,'0')}.png`, data:new Uint8Array(ab)});
   }
   S.text=keepText; S.attrib=keepAttr; render();
+  if(!files.length){ toast('التصدير فشل، جرب تاني'); return; }
   download(zipStore(files), 'medad-batch-'+files.length+'.zip');
-  toast('نزل '+files.length+' كارت');
+  bumpStat('zips', files.length);
+  toast('نزل '+arNum(files.length)+' كارت في ملف ZIP');
 }
 
 /* ============================ video ============================ */
@@ -1490,7 +1561,7 @@ function syncUI(){
   $('sizeNote').textContent=sizeDef().ar;
   const av=$('avatarPrev');
   if(S.profile.avatar){ av.style.backgroundImage=`url(${S.profile.avatar})`; av.textContent=''; }
-  else { av.style.backgroundImage='none'; av.textContent=(S.profile.name||'م').charAt(0); }
+  else { av.style.backgroundImage="url(logo-avatar.png)"; av.style.backgroundSize='72%'; av.style.backgroundPosition='center'; av.style.backgroundRepeat='no-repeat'; av.textContent=''; }
 }
 
 let activeTab='design';
