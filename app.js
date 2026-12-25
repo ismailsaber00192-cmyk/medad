@@ -91,7 +91,7 @@ const DEF = {
   scope:'design',
   showAvatar:true, showName:true, showHandle:true, showLogo:true,
   lockSize:false,
-  wm:true,
+  wm:true, wmV:2,
   dark:true
 };
 let S = JSON.parse(JSON.stringify(DEF));
@@ -572,19 +572,27 @@ function drawHighlight(ctx, box, size, baseline, color, shape, alpha, onLight){
 
 function drawWatermark(ctx, area, pad){
   if(!S.wm) return;
-  const s = Math.min(area.w, area.h)*0.10;
+  const v = S.wmV || 2;
   const cardBg = C('card') || C('bg1');
   const ink = isDark(cardBg) ? '#F3E3B8' : '#0B1A2E';
+  const gold = '#C9A227';
+  const s = Math.min(area.w, area.h) * (v===1 ? 0.155 : 0.125);
   const x = area.x + pad*0.42, yb = area.y + area.h - pad*0.42;
   const k = s/WM_VB[2];
   ctx.save();
   ctx.translate(x, yb - s);
   ctx.scale(k, k);
   ctx.translate(-WM_VB[0], -WM_VB[1]);
-  ctx.globalAlpha = .95;
-  ctx.fillStyle = '#D4AF5F';
-  rr(ctx, WM_BAND[0], WM_BAND[1], WM_BAND[2], WM_BAND[3], WM_BAND[3]/2); ctx.fill();
-  ctx.globalAlpha = .92;
+  if(v===2){
+    // one unit: a hairline of gold that meets the foot of the letter
+    ctx.fillStyle = gold; ctx.globalAlpha = .95;
+    rr(ctx, WM_BAND[0]-0.6, WM_BAND[1]+WM_BAND[3]*0.56, WM_BAND[2]*0.64, Math.max(2.2, WM_BAND[3]*0.46), WM_BAND[3]*0.23); ctx.fill();
+  }
+  if(v===3){
+    ctx.fillStyle = '#D4AF5F'; ctx.globalAlpha = .95;
+    rr(ctx, WM_BAND[0], WM_BAND[1], WM_BAND[2], WM_BAND[3], WM_BAND[3]/2); ctx.fill();
+  }
+  ctx.globalAlpha = .9;
   ctx.fillStyle = ink; ctx.fill(new Path2D(WM_PATH));
   ctx.restore();
 }
