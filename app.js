@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798170328';   // stamped at deploy time, shown in the UI
+const BUILD='1798170532';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -1217,6 +1217,18 @@ function render(){
   const note = document.getElementById('scaleNote');
   if(note){ note.textContent = squeezed ? (arNum(S.scale)+'٪ — أقصى حجم يظهر كامل') : (arNum(S.scale)+'٪'); note.classList.toggle('lim', squeezed); }
   const sc = document.getElementById('scale'); if(sc) sc.classList.toggle('lim', squeezed);
+  // when the shrink takes the type below a readable size, say so quietly and point at the fix
+  const fitNote = document.getElementById('fitNote');
+  if(fitNote){
+    const tiny = !!(lay && lay.qSize && lay.qSize < Math.min(s.w,s.h)*0.032);
+    if(tiny){
+      const hint = (s.id==='p1640' || s.id==='story') ? 'اقصر النص شوية' : 'جرّب الستوري أو البوست الكبير';
+      fitNote.textContent = 'النص طويل على المقاس ده — ' + hint;
+      fitNote.hidden = false;
+    } else {
+      fitNote.hidden = true;
+    }
+  }
   return lay;
 }
 
