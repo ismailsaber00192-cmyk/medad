@@ -1825,7 +1825,8 @@ function init(){
     if($('qual')) $('qual').value=String(S.qual||0.95);
     if($('half')) $('half').setAttribute('aria-pressed', S.half?'true':'false');
   };
-  const fitDock=()=>{ const d=document.querySelector('.dock'); if(d) document.body.style.paddingBottom=(d.offsetHeight+20)+'px'; };
+  const fitDock=()=>{ const d=document.querySelector('.dock'); if(d){ document.body.style.paddingBottom=(d.offsetHeight+20)+'px';
+    document.documentElement.style.setProperty('--dockh', d.offsetHeight+'px'); } };
   fitDock(); setTimeout(fitDock,400); addEventListener('resize',fitDock);
   if($('fmt')) $('fmt').onchange=e=>{ S.fmt=e.target.value; saveLocal(); syncExp(); toast(e.target.options[e.target.selectedIndex].text); };
   if($('qual')) $('qual').onchange=e=>{ S.qual=Number(e.target.value); saveLocal(); syncExp(); };
