@@ -885,10 +885,14 @@ function renderTo(canvas, W, H, img){
     ctx.save();
     ctx.globalAlpha=.88;
     ctx.font = `600 ${Math.max(footerH*0.80, base*0.038)}px "Cairo", sans-serif`;
-    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle=C('handle');
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    // the line must read on a navy card as well as a white one
+    ctx.fillStyle = bestText(C('card')||C('bg1')||'#0a1a30', C('handle')||C('text')).color;
     const t2 = tpl();
     const inset = (t2.orn==='frame'||t2.orn==='double') ? Math.min(area.w,area.h)*0.085 : pad*0.72;
-    ctx.fillText(S.profile.logoText||'الجمل ستور', cx, area.y + area.h - Math.max(pad*0.72, inset));
+    // and it must clear the مِداد mark in the corner instead of sitting on it
+    const wmS = S.wm ? Math.min(area.w,area.h)*(S.wmV===1?0.155:0.125) : 0;
+    ctx.fillText(S.profile.logoText||'الجمل ستور', cx, area.y + area.h - Math.max(pad*0.72, inset) - wmS*0.86);
     ctx.restore();
   }
   drawWatermark(ctx, area, pad);
