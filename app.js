@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798166818';   // stamped at deploy time, shown in the UI
+const BUILD='1798167112';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -390,7 +390,9 @@ function drawOrnaments(ctx,x,y,w,h){
     ctx.beginPath(); ctx.arc(x+w*0.5,y+h*0.075,w*0.006,0,7); ctx.fillStyle=a; ctx.fill();
   } else if(o==='crescent'){
     ctx.globalAlpha=.5; ctx.strokeStyle=a; ctx.lineWidth=Math.max(1.6,w*0.0026);
-    const cx=x+w*0.84, cy=y+h*0.075, r=Math.min(w,h)*0.030;   // top corner: clear of the centred avatar
+    // the crescent sits inside the inner frame line, in the top corner, clear of the centred avatar
+    const fi=Math.min(w,h)*0.055, r=Math.min(w,h)*0.030;
+    const cx=x+w*0.84, cy=y+fi+r+Math.max(6,Math.min(w,h)*0.012);
     ctx.beginPath(); ctx.arc(cx,cy,r,0.6,Math.PI*2-0.6); ctx.stroke();
     ctx.beginPath(); ctx.arc(cx+r*0.35,cy-r*0.1,r*0.8,Math.PI*0.9,Math.PI*2.1,true); ctx.stroke();
     ctx.globalAlpha=.85; ctx.beginPath(); ctx.arc(cx+r*1.9,cy-r*0.3,r*0.16,0,7); ctx.fillStyle=a; ctx.fill();
@@ -647,7 +649,7 @@ function renderTo(canvas, W, H, img){
 
   drawBg(ctx,W,H);
   const kindFrame = (S.kind==='ayah' || S.kind==='hadith');
-  const card = drawCard(ctx,W,H,kindFrame);
+  const card = drawCard(ctx,W,H,false);   // the template's own ornament draws on every kind; the kind frame goes on top
   if(kindFrame) drawKindFrame(ctx,card,S.kind);
 
   const area = card ? {x:card.x, y:card.y, w:card.w, h:card.h} : {x:W*0.06, y:H*0.06, w:W*0.88, h:H*0.88};
@@ -767,7 +769,8 @@ function renderTo(canvas, W, H, img){
   };
   let res = fitQuote();
   // two states only: the whole quote in the band, or the whole quote plain and bigger
-  if(bandOn && res.q < qIdeal*0.62){ bandOn = false; const plain = fitQuote(); if(plain.q > res.q) res = plain; }
+  // the highlight stays on when the user turned it on: the fit already reserves its padding
+  if(bandOn && !res.lay.fits){ bandOn = false; }
   let qSize = res.q, rows = res.lay.rows, qH = res.lay.h, meta = res.lay;
 
   const KB = KINDS.find(k=>k.id===S.kind) || KINDS[0];
