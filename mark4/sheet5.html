@@ -1,0 +1,43 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#fff}
+.row{display:flex;align-items:flex-end;gap:30px;padding:26px 34px}
+.dark{background:#081527}
+.lbl{font-size:12px;color:#8a93a6;margin-top:10px;text-align:center}
+.cell{text-align:center}
+.tab{display:flex;gap:0;background:#0b1a30;border-radius:16px;padding:6px;align-items:center}
+.tab div{width:64px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:#7b8497}
+.tab div.on{color:#F3E3B8}
+.tab svg{width:24px;height:24px}
+h4{margin:0;padding:18px 34px 0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#6b7280}
+</style></head><body>
+<h4>large cut — sizes, navy on white</h4>
+<div class="row" id="r1"></div>
+<h4>large cut — sizes, cream on navy</h4>
+<div class="row dark" id="r2"></div>
+<h4>24 px: large cut scaled down vs the optical small cut</h4>
+<div class="row" id="r3"></div>
+<h4>watermark at 40 / 64 px — navy on white, cream on navy</h4>
+<div class="row" id="r4"></div>
+<div class="row dark" id="r5"></div>
+<h4>tab bar at 24 px (mock, the mark takes the home slot)</h4>
+<div class="row dark"><div class="tab" id="tab"></div></div>
+<script>
+const get=f=>fetch(f).then(r=>r.text());
+const paint=(t,c)=>t.replace(/currentColor/g,c);
+(async()=>{
+  const big=await get('../brand/mark.svg'), small=await get('../brand/mark-small.svg'), wm=await get('../brand/mark-wm.svg');
+  const cell=(html,label)=>{const d=document.createElement('div');d.className='cell';d.innerHTML=html+'<div class="lbl">'+label+'</div>';return d;};
+  const sz=(t,px,c)=>paint(t,c).replace(/<svg /,'<svg width="'+px+'" height="'+px+'" ');
+  [24,32,48,96,256].forEach(px=>document.getElementById('r1').appendChild(cell(sz(big,px,'#0B1A2E'),px+' px')));
+  [24,32,48,96,256].forEach(px=>document.getElementById('r2').appendChild(cell(sz(big,px,'#F3E3B8'),px+' px')));
+  document.getElementById('r3').appendChild(cell(sz(big,24,'#0B1A2E'),'large @24'));
+  document.getElementById('r3').appendChild(cell(sz(small,24,'#0B1A2E'),'small cut @24'));
+  document.getElementById('r3').appendChild(cell(sz(big,32,'#0B1A2E'),'large @32'));
+  document.getElementById('r3').appendChild(cell(sz(small,32,'#0B1A2E'),'small cut @32'));
+  [40,64].forEach(px=>document.getElementById('r4').appendChild(cell(sz(wm,px,'#0B1A2E'),px+' px')));
+  [40,64].forEach(px=>document.getElementById('r5').appendChild(cell(sz(wm,px,'#F3E3B8'),px+' px')));
+  const tab=document.getElementById('tab');
+  tab.innerHTML='<div class="on">'+sz(small,24,'#F3E3B8')+'الرئيسية</div><div>النص</div><div>الهوية</div><div>المكتبة</div>';
+  document.title='ready';
+})();
+</script></body></html>

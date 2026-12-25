@@ -8,7 +8,7 @@ body{margin:0;background:transparent}
 <div class="i" id="i180" style="width:180px;height:180px"></div>
 <div class="i" id="i32" style="width:32px;height:32px"></div>
 <script>
-fetch('brand/mark-small.svg').then(r=>r.text()).then(t=>{
+fetch('../brand/mark-small.svg').then(r=>r.text()).then(t=>{
   const paint=t.replace('currentColor','#F3E3B8');
   ['i512','i192','i180','i32'].forEach(id=>document.getElementById(id).innerHTML=paint);
   document.title='ready';
