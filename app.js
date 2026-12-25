@@ -493,7 +493,8 @@ function drawHighlight(ctx, box, size, baseline, color, shape, alpha, onLight){
   const w = Math.max(10, box.x1-box.x0);
   const cxm = (box.x0+box.x1)/2;
   const h = size;
-  const top = baseline - h*0.78, bot = baseline + h*0.10;
+  const top = (box.y0!=null) ? box.y0 : baseline - h*0.78;
+  const bot = (box.y1!=null) ? box.y1 : baseline + h*0.10;
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.fillStyle = color;
@@ -555,7 +556,11 @@ function renderTo(canvas, W, H, img){
 
   function measureRow(ctx,r){
     ctx.font = `${r.weight||700} ${r.size}px "${f.css}", serif`;
-    return {w: ctx.measureText(r.text).width};
+    ctx.direction='rtl'; ctx.textAlign='right';
+    const m = ctx.measureText(r.text);
+    const inkL = (m.actualBoundingBoxLeft!=null && isFinite(m.actualBoundingBoxLeft)) ? m.actualBoundingBoxLeft : m.width;
+    const inkR = (m.actualBoundingBoxRight!=null && isFinite(m.actualBoundingBoxRight)) ? m.actualBoundingBoxRight : 0;
+    return {w: inkL + inkR};
   }
 
   const buildRows = (size)=>{
@@ -677,34 +682,30 @@ function renderTo(canvas, W, H, img){
       const al = r.align || S.align;
       ctx.save();
       ctx.font = `${r.weight||700} ${r.size}px "${f.css}", serif`;
-      // draw word by word with one fixed gap: even spacing, never stretched to fill the line
-      ctx.direction='ltr';
-      const words=(r.text||'').split(/\s+/).filter(Boolean);
-      const gap=ctx.measureText(' ').width;
-      const wds=words.map(wd=>ctx.measureText(wd).width);
-      const totalW=wds.reduce((a,b)=>a+b,0)+gap*Math.max(0,words.length-1);
-      // Arabic runs right to left: place the first word at the right edge and walk left
-      let xR;
-      if(al==='right') xR = area.x + area.w - pad;
-      else if(al==='left') xR = area.x + pad + totalW;
-      else xR = cx + totalW/2;
-      const x = xR - totalW;
-      // highlight sits on the row's ink, ignoring a trailing punctuation mark
-      let hx1 = x + totalW;
-      const lastW=words.length?words[words.length-1]:'';
-      const lastBare=lastW.replace(/[\s.,،؛:!؟?"'»«\u061F\u060C]+$/,'');
-      if(lastBare!==lastW && words.length){
-        const trimW=ctx.measureText(lastW).width-ctx.measureText(lastBare).width;
-        hx1 -= trimW;
-      }
-      if(S.hl.on && i===hlIdx) drawHighlight(ctx, {x0:x, x1:hx1}, r.size, baseline, hlColor(), S.hl.shape, S.hl.alpha, !isDark(C('card')||'#0a1a30'));
+      // one shaped RTL run: the browser spaces the words, nothing is stretched
+      ctx.direction='rtl'; ctx.textAlign='right'; ctx.textBaseline='alphabetic';
+      const m = ctx.measureText(r.text);
+      const inkL = (m.actualBoundingBoxLeft!=null && isFinite(m.actualBoundingBoxLeft)) ? m.actualBoundingBoxLeft : m.width;
+      const inkR = (m.actualBoundingBoxRight!=null && isFinite(m.actualBoundingBoxRight)) ? m.actualBoundingBoxRight : 0;
+      const inkW = inkL + inkR;
+      const asc = (m.actualBoundingBoxAscent!=null && isFinite(m.actualBoundingBoxAscent)) ? m.actualBoundingBoxAscent : r.size*0.78;
+      const desc = (m.actualBoundingBoxDescent!=null && isFinite(m.actualBoundingBoxDescent)) ? m.actualBoundingBoxDescent : r.size*0.22;
+      // anchor so the ink sits inside the safe margins
+      let ax;
+      if(al==='right') ax = area.x + area.w - pad;
+      else if(al==='left') ax = area.x + pad + inkW;
+      else ax = cx + inkW/2;
+      const x0 = ax - inkL, x1 = ax + inkR;
+      const padY = r.size*0.14;
+      // the band is the real line box plus even padding, clamped to the row it owns
+      const y0 = Math.max(ry, baseline - asc - padY);
+      const y1 = Math.min(ry + rowH, baseline + desc + padY);
+      if(S.hl.on && i===hlIdx) drawHighlight(ctx, {x0, x1, y0, y1}, r.size, baseline, hlColor(), S.hl.shape, S.hl.alpha, !isDark(C('card')||'#0a1a30'));
       let rowText = textColor, onHl = false;
       if(S.hl.on && i===hlIdx){ onHl = true; rowText = bestText(hlEffective(), textColor).color; }
       ctx.fillStyle = rowText;
-      ctx.textAlign='left'; ctx.textBaseline='alphabetic';
       if(!isDark(C('card')||'#0a1a30') && !onHl){ ctx.shadowColor='rgba(0,0,0,.10)'; ctx.shadowBlur=r.size*0.06; }
-      let cur=xR;
-      words.forEach((wd,k)=>{ ctx.fillText(wd, cur-wds[k], baseline); cur -= wds[k] + gap; });
+      ctx.fillText(r.text, ax, baseline);
       ctx.restore();
     }
     ry += rowH;
