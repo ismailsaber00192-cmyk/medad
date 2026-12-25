@@ -926,17 +926,19 @@ const WM_VB=[8.98, 10.87, 84.05, 84.05];
 const WM_BAND=[25.4, 80.01, 40.62, 4.89];
 let currentImg = null;
 // default avatar: the real Elgaml Store mark, not a monogram
-let LOGO_AV = new Image();
-LOGO_AV.onload = ()=>{ try{ if(!S.profile.avatar) render(); }catch(e){} };
-LOGO_AV.src = 'logo-avatar.png';
 // the real Elgaml Store marks: the app-icon camel head on its navy tile, and the gold ring mark
 let LOGO_HEAD = new Image();
 LOGO_HEAD.onload = ()=>{ try{ if(!S.profile.avatar) render(); }catch(e){} };
 LOGO_HEAD.src = 'logo-avatar-head.png';
-let LOGO_RING = new Image();
-LOGO_RING.onload = ()=>{ try{ if(!S.profile.avatar) render(); }catch(e){} };
-LOGO_RING.src = 'logo-avatar-ring.png';
-function avatarMark(){ return ((S.avatarV||1)===2 ? LOGO_RING : LOGO_HEAD); }
+let LOGO_RING = null;
+function avatarMark(){
+  // the ring cut is only fetched when it is actually chosen
+  if((S.avatarV||1)===2){
+    if(!LOGO_RING){ LOGO_RING = new Image(); LOGO_RING.onload = ()=>{ try{ if(!S.profile.avatar) render(); }catch(e){} }; LOGO_RING.src = 'logo-avatar-ring.png'; }
+    return LOGO_RING;
+  }
+  return LOGO_HEAD;
+}
 
 function render(){
   const s = sizeDef();
