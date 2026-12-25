@@ -1003,7 +1003,7 @@ function refreshLib(){
   const rows = BANK.filter(q=>{
     if(qFavOnly && !FAVS.has(q.t)) return false;
     if(qCat!=='الكل' && (q.c||'عام')!==qCat) return false;
-    if(qTerm){ const nt=normAr(qTerm); if(!nt) {} else if(normAr(q.t).indexOf(nt)===-1 && normAr(q.s||'').indexOf(nt)===-1) return false; }
+    if(qTerm){ const nt=normAr(qTerm); if(!nt) {} else if(normAr(q.t).indexOf(nt)===-1 && normAr(q.a||q.s||'').indexOf(nt)===-1) return false; }
     return true;
   });
   $('bankCount').textContent = (rows.length===BANK.length)
@@ -1050,7 +1050,7 @@ function normaliseState(){
   const it=findBankItem(S.text);
   const isQ=it ? QURAN_CATS.has(it.c) : isQuranText(S.text);
   if(S.kind==='ayah' && !isQ){ S.kind=(it && kindForItem(it)) || 'quote'; changed=true; }
-  if(!isQ && AYAH_REF.test(S.attrib||'')){ S.attrib=it ? (it.s||'') : ''; changed=true; }
+  if(!isQ && AYAH_REF.test(S.attrib||'')){ S.attrib=it ? (it.a||it.s||'') : ''; changed=true; }
   if(S.kind!=='store' && S.info && S.info.type!=='none'){ S.info={type:'none',a:'',b:''}; changed=true; }
   if(changed) saveLocal();
   return changed;
@@ -1063,6 +1063,9 @@ function kindForItem(item){
   return 'quote';
 }
 function applyQuote(t, src, cat){
+  // a verified author wins over the category label on the card and in the caption
+  const known = findBankItem(t);
+  if(known && known.a) src = known.a;
   S.text=t; S.lines=[];
   const k=kindForItem({t,c:cat});
   if(k) S.kind=k;
@@ -1195,7 +1198,7 @@ function runGenerator(){
     const row=document.createElement('div'); row.className='qitem';
     const t=document.createElement('div'); t.style.flex='1'; t.style.fontSize='13px'; t.textContent=q.t;
     const b=document.createElement('button'); b.className='chip'; b.textContent='استخدم'; b.style.fontSize='11px';
-    b.onclick=()=>{ S.text=q.t; S.kind=q.k||'quote'; S.attrib=q.s||''; pushHistory(); activeTab='design'; syncUI(); render(); toast('اتحط في المحرر'); };
+    b.onclick=()=>{ S.text=q.t; S.kind=q.k||'quote'; S.attrib=q.a||q.s||''; pushHistory(); activeTab='design'; syncUI(); render(); toast('اتحط في المحرر'); };
     row.appendChild(t); row.appendChild(b); out.appendChild(row);
   });
 }
@@ -1256,7 +1259,7 @@ function buildCalendar(){
     day.textContent=arNum(idx+1)+'';
     const txt=document.createElement('div'); txt.style.flex='1'; txt.style.fontSize='13px'; txt.textContent=it.t.slice(0,90);
     const apply=document.createElement('button'); apply.className='chip'; apply.textContent='طبّق'; apply.style.fontSize='11px';
-    apply.onclick=()=>{ S.text=it.t; S.kind=it.k||'quote'; S.attrib=it.s||''; if(it.tpl) S.tpl=it.tpl;
+    apply.onclick=()=>{ S.text=it.t; S.kind=it.k||'quote'; S.attrib=it.a||it.s||''; if(it.tpl) S.tpl=it.tpl;
       pushHistory(); activeTab='design'; syncUI(); render(); toast('اتحط في المحرر'); };
     const cap=document.createElement('button'); cap.className='chip'; cap.textContent='كابشن'; cap.style.fontSize='11px';
     cap.onclick=async()=>{ const v=it.cap||(''); try{ await navigator.clipboard.writeText(v); toast('الكابشن اتنسخ'); }catch(e){ toast('تعذر النسخ'); } };
@@ -1274,10 +1277,10 @@ function buildMonth(){
     const q = pool[(i*7)%pool.length];
     const d = new Date(start.getTime()+i*dayMs);
     const keepText=S.text, keepKind=S.kind, keepAttr=S.attrib;
-    S.text=q.t; S.kind=q.k||'quote'; S.attrib=q.s||'';
+    S.text=q.t; S.kind=q.k||'quote'; S.attrib=q.a||q.s||'';
     const cap = buildCaption();
     S.text=keepText; S.kind=keepKind; S.attrib=keepAttr;
-    CAL.push({t:q.t, k:q.k||'quote', s:q.s||'', tpl:S.tpl, date:d.toISOString().slice(0,10), cap});
+    CAL.push({t:q.t, k:q.k||'quote', s:q.a||q.s||'', tpl:S.tpl, date:d.toISOString().slice(0,10), cap});
   }
   saveCal(); buildCalendar(); toast('30 يوم جاهزين');
 }
