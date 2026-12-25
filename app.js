@@ -44,7 +44,14 @@ const TEMPLATES = [
   {id:'naskh',  label:'أنيق نسخ',   card:'#FBF7EF', text:'#1E2A38', name:'#12233A', handle:'#7C8698', accent:'#8C6B2F', bg:['#F3EDE0','#E2D6BF'], ring:['#8C6B2F','#5C4620'], orn:'rules'},
   {id:'ramadan',label:'رمضان',      card:'#0B2E28', text:'#F3EAD5', name:'#E9CF8F', handle:'#9FBFB5', accent:'#D9B65F', bg:['#12463C','#041A16'], ring:['#E9CF8F','#9C7A33'], orn:'crescent'},
   {id:'pink',   label:'وردي حديث',  card:'#FFF1F4', text:'#4A1F2E', name:'#8E1B43', handle:'#A76C82', accent:'#E0507F', bg:['#FFE3EA','#F3C4D2'], ring:['#E0507F','#A72C57'], orn:'none'},
-  {id:'emerald',label:'زمردي ملكي', card:'#0C3B33', text:'#F6F1E2', name:'#EFD79B', handle:'#A8C6BC', accent:'#D9B65F', bg:['#135C4E','#041C18'], ring:['#EFD79B','#9C7A33'], orn:'frame'}
+  {id:'emerald',label:'زمردي ملكي', card:'#0C3B33', text:'#F6F1E2', name:'#EFD79B', handle:'#A8C6BC', accent:'#D9B65F', bg:['#135C4E','#041C18'], ring:['#EFD79B','#9C7A33'], orn:'frame'},
+  // new compositions: the header moves to a side row or under the quote
+  {id:'paper', label:'بطاقة جانبية',card:'#FBF8F1', text:'#1B2A3F', name:'#12233A', handle:'#77839A', accent:'#B08D3F', bg:['#EFE7D6','#D9C9AC'], ring:['#B08D3F','#7A6236'], orn:'none',   lay:'side', ts:1.02},
+  {id:'dusk',  label:'غروب',       card:'#1B1A2E', text:'#F5EFE6', name:'#F0D6A8', handle:'#A9A2C4', accent:'#E0B25C', bg:['#2B2748','#0B0A16'], ring:['#F0D6A8','#8A6B33'], orn:'none',   lay:'row',  ts:1.08},
+  {id:'sky',   label:'سماوي',      card:'#EAF2FB', text:'#12314F', name:'#0E2C4A', handle:'#6E86A0', accent:'#3D7BB5', bg:['#DCEAF8','#BBD3EC'], ring:['#3D7BB5','#1E4C7A'], orn:'double', lay:'side', ts:1.00},
+  {id:'sand',  label:'رملي دافئ',  card:'#F4E8D4', text:'#3A2C1C', name:'#5A3E1B', handle:'#8A7350', accent:'#B07A33', bg:['#EADCC2','#CFB992'], ring:['#B07A33','#6E4A1B'], orn:'rules',  lay:'row',  ts:1.04},
+  {id:'ink',   label:'حبر',        card:'#14161C', text:'#EDEFF4', name:'#FFFFFF', handle:'#8B93A5', accent:'#C9A24A', bg:['#1D2029','#06070A'], ring:['#C9A24A','#6E5522'], orn:'corners',lay:'side', ts:1.06},
+  {id:'mint',  label:'نعناعي',     card:'#EAF6F0', text:'#123A2E', name:'#0F3D30', handle:'#5F8577', accent:'#2E8B6E', bg:['#DCF0E6','#B6D9C9'], ring:['#2E8B6E','#175945'], orn:'none',   lay:'row',  ts:1.00}
 ];
 
 const PRESETS = [
@@ -56,11 +63,21 @@ const PRESETS = [
   {id:'ramadan',  label:'هلال ودفء',  tpl:'ramadan', font:'amiri',      hl:'auto'},
   {id:'pink',     label:'زهر يانع',   tpl:'pink',    font:'cairo',      hl:'auto'},
   {id:'emerald',  label:'مخمل أخضر',  tpl:'emerald', font:'aref',       hl:'auto'}
+,
+  {id:'p_linen',  label:'كتّان وهدوء', tpl:'paper',  font:'messiri',     hl:'auto'},
+  {id:'p_dusk',   label:'شفق بنفسجي', tpl:'dusk',   font:'rakkas',      hl:'auto'},
+  {id:'p_sky',    label:'نسيم أزرق',  tpl:'sky',    font:'tajawal',     hl:'auto'},
+  {id:'p_sand',   label:'تراب وضوء',  tpl:'sand',   font:'amiri',       hl:'auto'},
+  {id:'p_ink',    label:'سواد وذهب',  tpl:'ink',    font:'kufam',       hl:'auto'},
+  {id:'p_mint',   label:'ظل ونسمة',   tpl:'mint',   font:'marhey',      hl:'auto'},
+  {id:'p_ivory',  label:'عاج وورق',   tpl:'cream',  font:'scheherazade',hl:'auto'},
+  {id:'p_hush',   label:'همس خافت',   tpl:'night',  font:'jomhuria',    hl:'auto'}
 ];
 
 const HL_TINT = {
   white:'#FFD84D', navy:'#FFD84D', night:'#7FD4FF', gold:'#F0B03A', cream:'#F0B03A',
-  typo:'#FFD84D', naskh:'#EFC24E', ramadan:'#FFD84D', pink:'#FF8FB4', emerald:'#FFD84D'
+  typo:'#FFD84D', naskh:'#EFC24E', ramadan:'#FFD84D', pink:'#FF8FB4', emerald:'#FFD84D',
+  paper:'#F0B03A', dusk:'#FFD84D', sky:'#8FD0FF', sand:'#E8A64B', ink:'#FFD84D', mint:'#9BE3C2'
 };
 const KINDS = [
   {id:'quote',  label:'اقتباس',   badge:''},
@@ -440,14 +457,23 @@ function circleAvatar(ctx,cx,cy,d,img,contain){
   ctx.save();
   ctx.beginPath(); ctx.arc(cx,cy,r-d*0.045,0,7); ctx.clip();
   if(img && img.complete && img.naturalWidth){
-    if(contain){   // the store mark is a wide wordmark: sit it inside the disc, never crop it
+    if(contain){   // the store mark sits whole inside the disc: nothing sliced at the rim
       const cardC = C('card') || C('bg1');
       ctx.fillStyle = (contain===2) ? '#ffffff' : shade(cardC, isDark(cardC) ? 26 : -18);
       ctx.fillRect(cx-r,cy-r,r*2,r*2);
-      const box=d*0.74;
-      const s=Math.min(box/img.naturalWidth, box/img.naturalHeight);
-      const iw=img.naturalWidth*s, ih=img.naturalHeight*s;
-      ctx.drawImage(img, cx-iw/2, cy-ih/2, iw, ih);
+      if(contain===3){
+        // the app-icon tile carries six circles on its own rim: the whole tile goes in
+        // on a rounded square that stays inside the ring, so no nub is ever cut
+        const s=d*0.84, rad=s*0.20;
+        ctx.save(); ctx.beginPath(); rr(ctx, cx-s/2, cy-s/2, s, s, rad); ctx.clip();
+        ctx.drawImage(img, cx-s/2, cy-s/2, s, s);
+        ctx.restore();
+      } else {
+        const box=d*0.74;
+        const sc=Math.min(box/img.naturalWidth, box/img.naturalHeight);
+        const iw=img.naturalWidth*sc, ih=img.naturalHeight*sc;
+        ctx.drawImage(img, cx-iw/2, cy-ih/2, iw, ih);
+      }
     } else {
       const s=Math.max((r*2)/img.naturalWidth,(r*2)/img.naturalHeight);
       const iw=img.naturalWidth*s, ih=img.naturalHeight*s;
@@ -620,20 +646,42 @@ function renderTo(canvas, W, H, img){
   // ---- measure blocks
   const base = Math.min(area.w, area.h);
   const tall = H > W*1.25;              // story / big portrait: type has to fill the height
-  const avD = S.showAvatar ? base*(tall ? 0.275 : 0.20) : 0;
-  const nameSize = base * (tall ? 0.072 : 0.055);
+  const lay = t.lay || 'stack';   // stack | side | corner | row
+  const avFrac = lay==='corner' ? 0.135 : (lay==='row' ? 0.145 : (lay==='side' ? 0.20 : (tall ? 0.24 : 0.17)));
+  const avD = S.showAvatar ? base*avFrac : 0;
+  const nameSize = base * (tall ? 0.068 : 0.052);
   const handleSize = nameSize*0.62;
-  const gapA = nameSize*(tall?0.60:0.55);   // air under the avatar, and above the name when there is none
+  const gapA = nameSize*(tall?0.50:0.45);   // air under the avatar, and above the name when there is none
   const gapB = S.showName? handleSize*0.55 : 0;
-  const gapQ = nameSize*(tall ? 0.95 : 0.75);
+  const gapQ = nameSize*(tall ? 0.80 : 0.62);
   const footerH = S.showLogo ? nameSize*0.62 : 0;
   // the footer has to read at a glance on a phone, so it gets a hard floor per layout
   const footerSize = Math.max(footerH*0.85, base*(tall?0.052:0.055), Math.min(W,H)*0.030);
   const footerReserve = footerSize*1.9 + base*0.055;
 
-  const headerH = avD + gapA + (S.showName?nameSize*1.25:0) + (S.showHandle?gapB+handleSize*1.3:0);
+  // everything is placed inside the card's own frame: the header clears the inner
+  // frame line, the store footer owns the bottom band, the credit sits above it
+  const framed = (t.orn==='frame' || t.orn==='double');
+  const frameIn = base*0.055 + Math.max(6, base*0.014);   // inner frame line + clear air, on every template
+  const footerInset = Math.max(pad*0.72, base*0.062);
+  const footerBaseY = area.y + area.h - footerInset - base*0.022;
+  const footerTopY = footerBaseY - footerSize*0.62;
+  const topMin = area.y + frameIn + Math.max(gapA*0.85, pad*0.30);
+
+  const stackH = avD + gapA + (S.showName?nameSize*1.25:0) + (S.showHandle?gapB+handleSize*1.3:0);
+  const rowBlockH = Math.max(avD, nameSize*1.25 + (S.showHandle?gapB+handleSize*1.3:0));
+  const headerH = lay==='row' ? 0 : (lay==='side'||lay==='corner' ? rowBlockH + gapA*0.55 : stackH);
+  const idRowH = lay==='row' ? rowBlockH + gapQ*0.55 : 0;   // the identity row under the quote
   const availW = area.w - pad*2;
-  const availQH = area.h - pad*2 - headerH - gapQ - footerReserve;
+  // the credit and the badge come out of the same height budget as the quote
+  const KB0 = KINDS.find(k=>k.id===S.kind) || KINDS[0];
+  const labelInCredit0 = !!((S.kind==='quote'||S.kind==='proverb') && S.attrib && S.attrib.trim());
+  const badgeOn0 = !!(KB0.badge && (S.kind!=='ayah' || quranAllowed()) && !labelInCredit0);
+  const badgeH0 = badgeOn0 ? Math.max(11, nameSize*0.42)*2.15 : 0;
+  const attribOn0 = !!(S.attrib && S.attrib.trim() && !(S.info && S.info.type && S.info.type!=='none'));
+  const attribReserve = attribOn0 ? Math.max(11, Math.max(base*0.05, footerSize*1.10))*2.2 : 0;
+  const bottomLimit = footerTopY - Math.max(base*0.02, gapQ*0.30);
+  const availQH = Math.max(base*0.10, bottomLimit - attribReserve - badgeH0 - topMin - headerH - idRowH - gapQ);
 
   // ---- quote layout (auto-fit)
   const logical = S.text.split('\n').map((tx,i)=>{
@@ -688,7 +736,7 @@ function renderTo(canvas, W, H, img){
   };
 
   const qCap = (tall ? base*0.62 : Math.min(area.h*0.34, area.w*0.26))*(S.scale/100);
-  const qIdeal = base*(tall ? 0.118 : 0.082)*(S.scale/100);
+  const qIdeal = base*(tall ? 0.118 : 0.082)*(S.scale/100)*(t.ts||1);
   const fitQuote = ()=>{
     let q = qIdeal, best = null;
     for(let g=0; g<60; g++){
@@ -711,6 +759,7 @@ function renderTo(canvas, W, H, img){
   // two states only: the whole quote in the band, or the whole quote plain and bigger
   if(bandOn && res.q < qIdeal*0.62){ bandOn = false; const plain = fitQuote(); if(plain.q > res.q) res = plain; }
   let qSize = res.q, rows = res.lay.rows, qH = res.lay.h, meta = res.lay;
+  try{window.__PRE={qSize,qH,availQH,topMin,bottomLimit,headerH,gapQ,attribReserve,badgeH0,padY:meta.padY,bandOn};}catch(e){}
 
   const KB = KINDS.find(k=>k.id===S.kind) || KINDS[0];
   // one label only: when the credit line already carries the item's label, no badge
@@ -721,20 +770,58 @@ function renderTo(canvas, W, H, img){
   const attribOn = !!(S.attrib && S.attrib.trim() && !(S.info && S.info.type && S.info.type!=='none'));
   // the credit stays the bigger, separate line above the store footer
   const attribSize = Math.max(11, Math.min(qSize*0.30, base*0.05), footerSize*1.10);
-  const attribH = attribOn ? attribSize*2.9 : 0;
+  const attribH = attribOn ? attribSize*2.2 : 0;
   const bandPadH = bandOn ? meta.padY*2 : 0;
-  const totalH = headerH + gapQ + badgeH + qH + bandPadH + attribH + footerH;
-  // the footer owns the bottom of the card: keep the block out of its band
-  // never let the block ride above the card's safe area
-  let y = Math.max(area.y + gapA*0.62, area.y + (area.h - footerReserve - totalH)/2);
+  // the store footer is drawn on its own line at the bottom, so the block stops above it
+  const blockH = headerH + gapQ + badgeH + qH + bandPadH + idRowH + attribH;
+  const totalH = blockH + footerH;
+  let y = Math.max(topMin, topMin + (bottomLimit - topMin - blockH)/2);
 
   // ---- avatar
   const cx = area.x + area.w/2;
+  const blockTop = y;
+  const own = !!(img && img.complete && img.naturalWidth);
+  const mk = avatarMark();
+  const logo = (!own && mk && mk.complete && mk.naturalWidth) ? mk : null;
+  const markImg = own ? img : logo;
+  const markContain = own ? false : ((S.avatarV||1)===2 ? 2 : 3);
+  const nmRaw0 = (S.profile.name||'').trim();
+  const nm0 = nmRaw0 || 'اسمك';
+  const nameIsHint0 = !nmRaw0;
+  const hd0 = (S.profile.handle||'').trim();
+
+  if(lay==='side' || lay==='corner'){
+    // header row: the disc on the right, the name over the handle beside it
+    const avCy = y + headerH/2;
+    const avCx = area.x + area.w - pad - avD/2;
+    if(S.showAvatar) circleAvatar(ctx, avCx, avCy, avD, markImg, markContain);
+    const rightX = S.showAvatar ? avCx - avD/2 - gapA*0.9 : area.x + area.w - pad;
+    const tickS = nameSize*0.68;
+    let ny = avCy;
+    if(S.showName && S.showHandle) ny = avCy - nameSize*0.46;
+    ctx.save(); ctx.textAlign='right'; ctx.textBaseline='middle'; ctx.direction='rtl';
+    if(S.showName){
+      ctx.font = `700 ${nameSize}px "Cairo", sans-serif`;
+      ctx.fillStyle = C('name'); ctx.globalAlpha = nameIsHint0 ? 0.45 : 1;
+      const hasTick = !!(S.profile.verified && !nameIsHint0);
+      ctx.fillText(nm0, rightX - (hasTick? tickS*1.34 : 0), ny);
+      if(hasTick) tick(ctx, rightX - tickS, ny - tickS/2, tickS);
+      ctx.globalAlpha = 1;
+    }
+    if(S.showHandle){
+      ctx.font = `500 ${handleSize}px "Cairo", sans-serif`;
+      ctx.fillStyle = C('handle'); ctx.globalAlpha = hd0 ? 1 : 0.45;
+      ctx.direction='ltr';
+      ctx.fillText(hd0 || '@حسابك', rightX, ny + nameSize*1.00);
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+    y += headerH + gapQ;
+  } else if(lay==='row'){
+    y += gapQ;   // no header above the quote; the identity row comes after it
+  } else {
   if(S.showAvatar){
-    const own = !!(img && img.complete && img.naturalWidth);
-    const mk = avatarMark();
-    const logo = (!own && mk && mk.complete && mk.naturalWidth) ? mk : null;
-    circleAvatar(ctx, cx, y + avD/2, avD, own?img:logo, !own ? ((S.avatarV||1)===2 ? 2 : false) : false);
+    circleAvatar(ctx, cx, y + avD/2, avD, markImg, markContain);
     y += avD + gapA;
   }
   // ---- name + tick
@@ -771,6 +858,7 @@ function renderTo(canvas, W, H, img){
     y += gapB + handleSize*1.3;
   }
   y += gapQ;
+  }
 
   // ---- quote
   const textColor = C('text');
@@ -846,11 +934,54 @@ function renderTo(canvas, W, H, img){
     ctx.restore();
   });
 
+  // ---- identity row (row layout): the disc beside the name over the handle, under the quote
+  let rowTopY = null;
+  if(lay==='row'){
+    rowTopY = blockTop + gapQ + badgeH + qH + bandPadH + gapQ*0.55;
+    ctx.save();
+    ctx.font = `700 ${nameSize}px "Cairo", sans-serif`;
+    const hasTick0 = !!(S.profile.verified && !nameIsHint0);
+    const tw2 = ctx.measureText(nm0).width + (hasTick0? nameSize*0.68*1.34 : 0);
+    ctx.font = `500 ${handleSize}px "Cairo", sans-serif`;
+    const hw2 = ctx.measureText(hd0 || '@حسابك').width;
+    ctx.restore();
+    const textW = Math.max(tw2, hw2);
+    const gapRow = nameSize*0.60;
+    const totalW = (S.showAvatar? avD + gapRow : 0) + textW;
+    let x0 = cx - totalW/2;
+    const rowCy = rowTopY + rowBlockH/2;
+    if(S.showAvatar){ circleAvatar(ctx, x0 + avD/2, rowCy, avD, markImg, markContain); x0 += avD + gapRow; }
+    const tickS = nameSize*0.68;
+    let ny = rowCy;
+    if(S.showName && S.showHandle) ny = rowCy - nameSize*0.46;
+    ctx.save(); ctx.textAlign='left'; ctx.textBaseline='middle';
+    if(S.showName){
+      ctx.font = `700 ${nameSize}px "Cairo", sans-serif`;
+      ctx.fillStyle = C('name'); ctx.globalAlpha = nameIsHint0 ? 0.45 : 1;
+      ctx.direction='rtl';
+      ctx.fillText(nm0, x0, ny);
+      if(hasTick0) tick(ctx, x0 + ctx.measureText(nm0).width + tickS*0.34, ny - tickS/2, tickS);
+      ctx.globalAlpha = 1;
+    }
+    if(S.showHandle){
+      ctx.font = `500 ${handleSize}px "Cairo", sans-serif`;
+      ctx.fillStyle = C('handle'); ctx.globalAlpha = hd0 ? 1 : 0.45;
+      ctx.direction='ltr';
+      ctx.fillText(hd0 || '@حسابك', x0, ny + nameSize*1.00);
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
+
   // ---- attribution
   if(S.attrib && S.attrib.trim() && !(S.info && S.info.type && S.info.type!=='none')){
     const as = attribSize;
-    const ay = ry + (bandOn ? meta.padY*1.15 : 0) + as*1.65;
-    if(ay < area.y + area.h - footerH*1.3){
+    // the credit sits a clear line above the store footer, never on it
+    const ayMax = footerTopY - Math.max(base*0.030, as*0.45) - as*0.55;
+    const ayBase = (lay==='row' && rowTopY!=null) ? (rowTopY + rowBlockH + gapQ*0.55 + as*0.62)
+                                                  : (ry + (bandOn ? meta.padY*1.15 : 0) + as*1.65);
+    const ay = Math.min(ayBase, ayMax);
+    if(ay + as*0.7 < footerTopY){
       ctx.save();
       ctx.font = `500 ${as}px "Cairo", sans-serif`;
       ctx.textAlign='center'; ctx.textBaseline='middle';
@@ -866,10 +997,10 @@ function renderTo(canvas, W, H, img){
     const icx = cx;
     const base2 = Math.max(14, qSize*0.34);
     let iy = ry + base2*0.7;
-    const bottomLimit = area.y + area.h - footerH*1.9;
+    const bottomLimit2 = footerTopY;
     const estH = S.info.type==='price' ? base2*3.6 : (S.info.type==='score' ? base2*4.2 : base2*3.2);
-    if(iy + estH > bottomLimit) iy = Math.max(area.y + area.h*0.5, bottomLimit - estH);
-    if(iy < bottomLimit){
+    if(iy + estH > bottomLimit2) iy = Math.max(area.y + area.h*0.5, bottomLimit2 - estH);
+    if(iy < bottomLimit2){
       ctx.save();
       ctx.textAlign='center'; ctx.textBaseline='middle';
       const accent = C('accent')||'#D4AF5F';
@@ -925,8 +1056,7 @@ function renderTo(canvas, W, H, img){
     // the line must read on a navy card as well as a white one
     ctx.fillStyle = isDark(C('card')||C('bg1')||'#0a1a30') ? '#EFE3C6' : '#33425A';
     const t2 = tpl();
-    const inset = (t2.orn==='frame'||t2.orn==='double') ? Math.min(area.w,area.h)*0.085 : pad*0.72;
-    ctx.fillText(S.profile.logoText||'الجمل ستور', cx, area.y + area.h - Math.max(pad*0.72, inset) - base*0.022);
+    ctx.fillText(S.profile.logoText||'الجمل ستور', cx, footerBaseY);
     ctx.restore();
   }
   drawWatermark(ctx, area, pad);
