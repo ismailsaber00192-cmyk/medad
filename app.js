@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798164510';   // stamped at deploy time, shown in the UI
+const BUILD='1798164653';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -407,7 +407,12 @@ function drawCard(ctx,W,H,skipOrn){
   ctx.shadowColor='rgba(0,0,0,.42)'; ctx.shadowBlur=W*0.045; ctx.shadowOffsetY=W*0.014;
   ctx.fillStyle=card; rr(ctx,x,y,w,h,r); ctx.fill();
   ctx.restore();
-  if(!skipOrn) drawOrnaments(ctx,x,y,w,h);
+  if(!skipOrn){
+    // ornaments are clipped to the card: a crescent or an arc can never cross the edge
+    ctx.save(); rr(ctx,x+1,y+1,w-2,h-2,r*0.98); ctx.clip();
+    drawOrnaments(ctx,x,y,w,h);
+    ctx.restore();
+  }
   return {x,y,w,h,r};
 }
 
@@ -1074,7 +1079,9 @@ function renderTo(canvas, W, H, img){
     ctx.restore();
   }
   drawWatermark(ctx, area, pad);
+  ctx.save(); rr(ctx, area.x+1, area.y+1, area.w-2, area.h-2, (area.r||base*0.02)*0.98); ctx.clip();
   drawOrn2(ctx, W, H, area, y, qSize);
+  ctx.restore();
   return {rows, qSize};
 }
 
