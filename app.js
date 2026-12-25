@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798169822';   // stamped at deploy time, shown in the UI
+const BUILD='1798170022';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
