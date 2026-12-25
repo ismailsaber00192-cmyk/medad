@@ -17,7 +17,7 @@ body.light{--bg:#f4f1ea;--panel:rgba(10,22,40,.04);--card:#ffffff;--text:#12233a
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
 body{font-family:'Cairo',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;
-  padding-bottom:calc(160px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased;transition:background .2s}
+  padding-bottom:calc(210px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased;transition:background .2s}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:radial-gradient(120% 55% at 85% -10%,rgba(212,175,95,.13),transparent 60%),
              radial-gradient(90% 50% at 0% 0%,rgba(64,120,200,.12),transparent 60%),
@@ -84,11 +84,22 @@ body.light .dock{background:linear-gradient(180deg,rgba(244,241,234,0),rgba(244,
   background:linear-gradient(150deg,#f2dda6,#d4af5f 45%,#b3893c);color:#0a1729;box-shadow:0 8px 22px rgba(212,175,95,.22)}
 .btn.ghost{background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:none}
 .tabs{position:fixed;inset-inline:0;bottom:calc(60px + env(safe-area-inset-bottom));z-index:21;display:flex;gap:6px;
-  padding:0 14px 6px;overflow-x:auto;scrollbar-width:none}
+  padding:8px 14px 8px;overflow-x:auto;scrollbar-width:none;
+  background:linear-gradient(180deg,rgba(4,8,15,0),rgba(4,8,15,.92) 45%);backdrop-filter:blur(8px)}
+body.light .tabs{background:linear-gradient(180deg,rgba(244,241,234,0),rgba(244,241,234,.95) 45%)}
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{flex:0 0 auto;background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:99px;
   padding:7px 13px;font-size:12px;font-family:'Cairo',sans-serif;cursor:pointer}
 .tabs button[aria-pressed=true]{color:#0a1729;background:linear-gradient(150deg,#f2dda6,#d4af5f);border-color:transparent;font-weight:700}
+body.simple .adv{display:none}
+body.simple .tabs button[data-adv]{display:none}
+@media(min-width:760px){
+  body{padding-bottom:calc(240px + env(safe-area-inset-bottom))}
+  .tabs{max-width:620px;margin-inline:auto;left:0;right:0;padding-inline:0}
+  .dock{max-width:620px;margin-inline:auto;left:0;right:0;border-radius:18px 18px 0 0;
+    border:1px solid var(--line);border-bottom:0}
+  .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
+}
 .toast{position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translate(-50%,10px);
   background:rgba(10,23,41,.96);border:1px solid var(--gold);color:var(--gold2);font-size:12px;padding:8px 14px;
   border-radius:99px;opacity:0;pointer-events:none;transition:.25s;z-index:30;white-space:nowrap}
@@ -113,6 +124,7 @@ body.light .dock{background:linear-gradient(180deg,rgba(244,241,234,0),rgba(244,
   <header>
     <div class="mark"><span>م</span></div>
     <div class="brand"><h1>مِداد</h1><p>استوديو الاقتباسات — الجمل ستور</p></div>
+    <button class="icobtn" id="simple" title="الوضع البسيط" aria-pressed="false">◨</button>
     <button class="icobtn" id="undo" title="تراجع">↶</button>
     <button class="icobtn" id="redo" title="إعادة">↷</button>
     <button class="icobtn" id="theme" title="لايت/دارك">◐</button>
@@ -124,19 +136,27 @@ body.light .dock{background:linear-gradient(180deg,rgba(244,241,234,0),rgba(244,
     <button data-tab="design" aria-pressed="true">التصميم</button>
     <button data-tab="text">النص</button>
     <button data-tab="identity">الهوية</button>
-    <button data-tab="profiles">بروفايل</button>
-    <button data-tab="gallery">جاليري</button>
+    <button data-tab="profiles" data-adv="1">بروفايل</button>
+    <button data-tab="gallery" data-adv="1">جاليري</button>
     <button data-tab="library">المكتبة</button>
-    <button data-tab="calendar">كالندر</button>
-    <button data-tab="generator">مولّد</button>
+    <button data-tab="calendar" data-adv="1">كالندر</button>
+    <button data-tab="generator" data-adv="1">مولّد</button>
     <button data-tab="export">التصدير</button>
   </div>
 
   <div class="panel" id="panel-design">
+    <div class="card">
+      <div class="lbl"><b>مشاريعي</b><i>احفظ وافتح</i></div>
+      <div class="row" style="margin-bottom:6px">
+        <input type="text" id="projName" placeholder="اسم المشروع" style="flex:1">
+        <button class="chip" id="projSave">احفظ</button>
+      </div>
+      <div class="row" id="projList"></div>
+    </div>
     <div class="card"><div class="lbl"><b>بريستات جاهزة</b><i>بضغطة</i></div><div class="presets" id="presets"></div></div>
     <div class="card"><div class="lbl"><b>القوالب</b><i>١٠ قوالب</i></div><div class="tpls" id="templates"></div></div>
     <div class="card"><div class="lbl"><b>الخط</b><i>٢٠ خط عربي</i></div><div class="row" id="fonts"></div></div>
-    <div class="card">
+    <div class="card adv">
       <div class="lbl"><b>التظليل</b><i></i></div>
       <div class="row" id="shapes" style="margin-bottom:8px"></div>
       <div class="row" style="align-items:center">
@@ -147,8 +167,9 @@ body.light .dock{background:linear-gradient(180deg,rgba(244,241,234,0),rgba(244,
     <div class="card">
       <div class="lbl"><b>المقاس</b><i id="sizeNote"></i></div>
       <div class="row" id="sizes"></div>
+      <div class="row" style="margin-top:8px"><button class="chip" id="sizeLock" aria-pressed="false">قفل المقاس</button></div>
     </div>
-    <div class="card">
+    <div class="card adv">
       <div class="lbl"><b>حجم الاقتباس</b><i id="scaleNote"></i></div>
       <input type="range" id="scale" min="60" max="150" value="100">
       <div class="lbl" style="margin-top:10px"><b>تباعد الأسطر</b><i id="leadingNote"></i></div>
@@ -156,7 +177,7 @@ body.light .dock{background:linear-gradient(180deg,rgba(244,241,234,0),rgba(244,
       <div class="lbl" style="margin-top:10px"><b>المحاذاة</b><i></i></div>
       <div class="row" id="align"></div>
     </div>
-    <div class="card">
+    <div class="card adv">
       <div class="lbl"><b>الألوان</b><i>HEX</i></div>
       <div class="row" id="scope" style="margin-bottom:8px"></div>
       <div class="cols">
@@ -168,11 +189,11 @@ body.light .dock{background:linear-gradient(180deg,rgba(244,241,234,0),rgba(244,
         <label class="colrow">الأكسنت <input type="color" id="colAccent"></label>
       </div>
     </div>
-    <div class="card">
+    <div class="card adv">
       <div class="lbl"><b>زخرفة</b><i>تفاصيل عربية</i></div>
       <div class="row" id="ornRow"></div>
     </div>
-    <div class="card">
+    <div class="card adv">
       <div class="lbl"><b>خلفية من صورة</b><i>ألوان تلقائية</i></div>
       <div class="row">
         <label class="filelabel chip" style="display:inline-block">ارفع صورة<input type="file" id="bgFile" accept="image/*" hidden></label>
@@ -324,6 +345,6 @@ body.light .dock{background:linear-gradient(180deg,rgba(244,241,234,0),rgba(244,
   </div></div>
 </div>
 <div class="toast" id="toast"></div>
-<script src="app.js?v=1798156188"></script>
+<script src="app.js?v=1798157175"></script>
 </body>
 </html>
