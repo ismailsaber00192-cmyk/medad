@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798175452';   // stamped at deploy time, shown in the UI
+const BUILD='1798175808';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -191,7 +191,10 @@ function loadLocal(){
       // the staging page must never open as the store owner's verified post
       if(S.profile && ((S.profile.name||'').trim()==='أحمد الجمل' || (S.profile.handle||'').trim()==='@elgamlstore')){
         S.profile.name=''; S.profile.handle=''; S.profile.verified=false;
-      } S.hl = Object.assign({}, DEF.hl, o.hl||{}); S.col = Object.assign({}, DEF.col, o.col||{}); S.profile = Object.assign({}, DEF.profile, o.profile||{}); }
+      } S.hl = Object.assign({}, DEF.hl, o.hl||{}); S.col = Object.assign({}, DEF.col, o.col||{}); S.profile = Object.assign({}, DEF.profile, o.profile||{});
+      // the highlight is on and drawn on every fresh open, whatever a previous session stored;
+      // toggling it off still works for the session (a share link may still carry its own state)
+      S.hl.on = true; }
   }catch(e){}
 }
 
@@ -745,7 +748,7 @@ function renderTo(canvas, W, H, img){
   const zoneGap = Math.max(base*0.02, gapQ*0.30);
   // the credit is a source line: it has a minimum legible size, and the zone grows for it
   // rather than the credit going smaller
-  const creditMin = Math.max(12, base*(area.h < area.w*0.85 ? 0.040 : 0.024));
+  const creditMin = Math.max(24, base*(area.h < area.w*0.85 ? 0.042 : 0.032));
   const creditTxt0 = '— '+((S.attrib||'').trim());
   const creditMaxW0 = area.w - area.w*0.055*2 - pad*0.40;
   let creditLinesNeeded = 0;
