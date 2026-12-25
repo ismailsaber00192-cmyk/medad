@@ -438,7 +438,7 @@ function circleAvatar(ctx,cx,cy,d,img,contain){
   if(img && img.complete && img.naturalWidth){
     if(contain){   // the store mark is a wide wordmark: sit it inside the disc, never crop it
       const cardC = C('card') || C('bg1');
-      ctx.fillStyle = shade(cardC, isDark(cardC) ? 26 : -18);
+      ctx.fillStyle = (contain===2) ? '#ffffff' : shade(cardC, isDark(cardC) ? 26 : -18);
       ctx.fillRect(cx-r,cy-r,r*2,r*2);
       const box=d*0.74;
       const s=Math.min(box/img.naturalWidth, box/img.naturalHeight);
@@ -702,8 +702,9 @@ function renderTo(canvas, W, H, img){
   const cx = area.x + area.w/2;
   if(S.showAvatar){
     const own = !!(img && img.complete && img.naturalWidth);
-    const logo = (!own && LOGO_AV && LOGO_AV.complete && LOGO_AV.naturalWidth) ? LOGO_AV : null;
-    circleAvatar(ctx, cx, y + avD/2, avD, own?img:logo, !own);
+    const mk = avatarMark();
+    const logo = (!own && mk && mk.complete && mk.naturalWidth) ? mk : null;
+    circleAvatar(ctx, cx, y + avD/2, avD, own?img:logo, !own ? ((S.avatarV||1)===2 ? 2 : false) : false);
     y += avD + gapA;
   }
   // ---- name + tick
@@ -901,6 +902,14 @@ let currentImg = null;
 let LOGO_AV = new Image();
 LOGO_AV.onload = ()=>{ try{ if(!S.profile.avatar) render(); }catch(e){} };
 LOGO_AV.src = 'logo-avatar.png';
+// the real Elgaml Store marks: the app-icon camel head on its navy tile, and the gold ring mark
+let LOGO_HEAD = new Image();
+LOGO_HEAD.onload = ()=>{ try{ if(!S.profile.avatar) render(); }catch(e){} };
+LOGO_HEAD.src = 'logo-avatar-head.png';
+let LOGO_RING = new Image();
+LOGO_RING.onload = ()=>{ try{ if(!S.profile.avatar) render(); }catch(e){} };
+LOGO_RING.src = 'logo-avatar-ring.png';
+function avatarMark(){ return ((S.avatarV||1)===2 ? LOGO_RING : LOGO_HEAD); }
 
 function render(){
   const s = sizeDef();
