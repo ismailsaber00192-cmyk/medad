@@ -3,8 +3,7 @@
 
 /* ============================ data ============================ */
 const SIZES = [
-  {id:'sq',   label:'مربع',     w:1254, h:1254, ar:'١٢٥٤ × ١٢٥٤'},
-  {id:'s1080',label:'١:١',      w:1080, h:1080, ar:'١٠٨٠ × ١٠٨٠'},
+  {id:'sq',   label:'مربع',     w:1080, h:1080, ar:'١٠٨٠ × ١٠٨٠'},
   {id:'p1350',label:'بورتريه',  w:1080, h:1350, ar:'١٠٨٠ × ١٣٥٠'},
   {id:'story',label:'ستوري',    w:1080, h:1920, ar:'١٠٨٠ × ١٩٢٠'},
   {id:'wide', label:'لينكدإن',  w:1200, h:630,  ar:'١٢٠٠ × ٦٣٠'},
@@ -20,6 +19,7 @@ const FONTS = [
   {id:'katibeh',    label:'كاتبة',        css:'Katibeh',         cat:'display'},
   {id:'jomhuria',   label:'جمهورية',      css:'Jomhuria',        cat:'display'},
   {id:'baloo',      label:'بالو',         css:'Baloo Bhaijaan 2',cat:'display'},
+  {id:'hafs',       label:'مصحف حفص',     css:'Uthmanic HAFS',   cat:'naskh'},
   {id:'amiri',      label:'أميري',        css:'Amiri',           cat:'naskh'},
   {id:'notonaskh',  label:'نسخ نوتو',     css:'Noto Naskh Arabic',cat:'naskh'},
   {id:'scheherazade',label:'شهرزاد',      css:'Scheherazade New',cat:'naskh'},
@@ -126,7 +126,7 @@ function buildProjects(){
     };
     const del=document.createElement('button'); del.type='button'; del.className='qstar'; del.textContent='✕';
     del.setAttribute('aria-label','امسح '+p.name);
-    del.onclick=(e)=>{ e.stopPropagation(); PROJECTS=PROJECTS.filter(x=>x.id!==p.id); saveProjects(); buildProjects(); };
+    del.onclick=(e)=>{ e.stopPropagation(); if(!confirm('تمسح مشروع «'+p.name+'»؟ مفيش رجوع بعد كده.')) return; PROJECTS=PROJECTS.filter(x=>x.id!==p.id); saveProjects(); buildProjects(); toast('اتمسح المشروع'); };
     const w=document.createElement('span'); w.style.display='inline-flex'; w.style.alignItems='center'; w.style.gap='2px';
     w.appendChild(b); w.appendChild(del); box.appendChild(w);
   });
@@ -261,8 +261,8 @@ function drawOrn2(ctx, W, H, area, quoteY, qs){
 }
 
 function tpl(){ return TEMPLATES.find(t=>t.id===S.tpl) || TEMPLATES[0]; }
-const QURAN_SAFE = ['notonaskh'];
-function quranFont(){ return QURAN_SAFE.includes(S.font) ? fontDef() : (FONTS.find(f=>f.id==='notonaskh')||fontDef()); }
+const QURAN_SAFE = ['hafs'];
+function quranFont(){ return QURAN_SAFE.includes(S.font) ? fontDef() : (FONTS.find(f=>f.id==='hafs')||fontDef()); }
 function fontDef(){ return FONTS.find(f=>f.id===S.font) || FONTS[0]; }
 function sizeDef(){ return SIZES.find(s=>s.id===S.size) || SIZES[0]; }
 function C(key){
@@ -535,12 +535,12 @@ function renderTo(canvas, W, H, img){
   // ---- measure blocks
   const base = Math.min(area.w, area.h);
   const tall = H > W*1.25;              // story / big portrait: type has to fill the height
-  const avD = S.showAvatar ? base*(tall ? 0.26 : 0.20) : 0;
-  const nameSize = base * (tall ? 0.066 : 0.055);
+  const avD = S.showAvatar ? base*(tall ? 0.275 : 0.20) : 0;
+  const nameSize = base * (tall ? 0.072 : 0.055);
   const handleSize = nameSize*0.62;
   const gapA = avD? nameSize*0.55 : 0;
   const gapB = S.showName? handleSize*0.55 : 0;
-  const gapQ = nameSize*0.75;
+  const gapQ = nameSize*(tall ? 0.95 : 0.75);
   const footerH = S.showLogo ? nameSize*0.62 : 0;
 
   const headerH = avD + gapA + (S.showName?nameSize*1.25:0) + (S.showHandle?gapB+handleSize*1.3:0);
@@ -548,11 +548,7 @@ function renderTo(canvas, W, H, img){
   const availQH = area.h - pad*2 - headerH - gapQ - footerH;
 
   // ---- quote layout (auto-fit)
-  // Quran verses keep their exact mushaf text in the data; two secondary recitation marks
-  // (ۭ iqlab, ۢ small high meem) are not positioned correctly by the browser shaper, so the
-  // drawing drops only those two marks and keeps every letter and harakah.
-  const drawText = (S.kind==='ayah') ? S.text.replace(/[\u06ED\u06E2]/g,'') : S.text;
-  const logical = drawText.split('\n').map((tx,i)=>{
+  const logical = S.text.split('\n').map((tx,i)=>{
     const o = (S.lines && S.lines[i]) || {};
     return {text: tx, scale:o.scale||1, weight:o.weight||0, align:o.align||S.align};
   }).filter(l=>l.text.trim()!=='' || true);
@@ -596,9 +592,11 @@ function renderTo(canvas, W, H, img){
 
   const KB = KINDS.find(k=>k.id===S.kind) || KINDS[0];
   const badgeOn = !!(KB.badge && (S.kind!=='ayah' || quranAllowed()));
-  const badgeBs = Math.max(base*0.024, qSize*0.28);
+  const badgeBs = Math.max(11, nameSize*0.42);
   const badgeH = badgeOn ? badgeBs*2.15 : 0;
-  const totalH = headerH + gapQ + badgeH + qH + footerH;
+  const attribOn = !!(S.attrib && S.attrib.trim() && !(S.info && S.info.type && S.info.type!=='none'));
+  const attribH = attribOn ? Math.max(11, qSize*0.30)*2.6 : 0;
+  const totalH = headerH + gapQ + badgeH + qH + attribH + footerH;
   let y = area.y + (area.h - totalH)/2;
 
   // ---- avatar
@@ -856,15 +854,20 @@ function crc32(buf){
   return (c^0xFFFFFFFF)>>>0;
 }
 async function exportAll(){
-  const files=[];
+  const files=[], bad=[];
   for(const s of SIZES){
-    const b=await toBlob(s.w,s.h);
-    const ab=await b.arrayBuffer();
-    files.push({name:`medad-${s.w}x${s.h}.png`, data:new Uint8Array(ab)});
+    try{
+      const b=await toBlob(s.w,s.h);
+      if(!b){ bad.push(s.ar); continue; }
+      const ab=await b.arrayBuffer();
+      if(!ab || !ab.byteLength){ bad.push(s.ar); continue; }
+      files.push({name:`medad-${s.w}x${s.h}.png`, data:new Uint8Array(ab)});
+    }catch(e){ bad.push(s.ar); }
   }
+  if(!files.length){ toast('التصدير فشل، جرب تاني'); return; }
   download(zipStore(files), 'medad-كل-المقاسات.zip');
   bumpStat('zips', files.length);
-  toast('نزلت '+arNum(files.length)+' مقاسات في ملف ZIP');
+  toast('نزلت '+arNum(files.length)+' مقاسات في ملف ZIP'+(bad.length?(' — فشل: '+bad.join('، ')):''));
 }
 
 /* ============================ library ============================ */
@@ -888,7 +891,7 @@ function refreshLib(){
   const rows = BANK.filter(q=>{
     if(qFavOnly && !FAVS.has(q.t)) return false;
     if(qCat!=='الكل' && (q.c||'عام')!==qCat) return false;
-    if(qTerm && q.t.indexOf(qTerm)===-1 && (q.s||'').indexOf(qTerm)===-1) return false;
+    if(qTerm){ const nt=normAr(qTerm); if(!nt) {} else if(normAr(q.t).indexOf(nt)===-1 && normAr(q.s||'').indexOf(nt)===-1) return false; }
     return true;
   });
   $('bankCount').textContent = (rows.length===BANK.length)
@@ -935,6 +938,7 @@ function applyQuote(t, src, cat){
   S.attrib = src||'';
   if(S.kind!=='store') S.info={type:'none',a:'',b:''};
   if(S.kind==='ayah' && !isQuranText(t)) S.kind='quote';
+  if(S.kind==='ayah') loadFont('hafs').then(()=>render());
   pushHistory(); activeTab='design'; syncUI(); render();
   toast('اتحط الاقتباس في البطاقة');
 }
@@ -1470,7 +1474,7 @@ let activeTab='design';
 function init(){
   loadLocal();
   try{ if(localStorage.getItem('medad.simple')==='1') document.body.classList.add('simple'); }catch(e){}
-  fetch('fonts.json').then(r=>r.json()).then(m=>{ FONT_MANIFEST=m; return Promise.all([loadFont(S.font),loadFont('cairo')]); }).then(()=>{ render(); }).catch(()=>{ render(); });
+  fetch('fonts.json').then(r=>r.json()).then(m=>{ FONT_MANIFEST=m; return Promise.all([loadFont(S.font),loadFont('cairo'),loadFont('hafs')]); }).then(()=>{ if(S.kind==='ayah' && !isQuranText(S.text)) S.kind='quote'; render(); }).catch(()=>{ render(); });
 
   document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ activeTab=b.dataset.tab; syncUI(); if(activeTab==='library') refreshLib(); });
 
