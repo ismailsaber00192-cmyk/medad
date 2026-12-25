@@ -579,7 +579,7 @@ function drawWatermark(ctx, area, pad){
   const gold = '#C9A227';
   // on a tall card the corner mark steps down so it never crowds the footer line
   const tallCard = area.h > area.w*1.25;
-  const s = Math.min(area.w, area.h) * (v===1 ? 0.155 : 0.125) * (tallCard ? 0.82 : 1);
+  const s = Math.min(area.w, area.h) * (v===1 ? 0.155 : 0.125);
   const x = area.x + pad*0.42, yb = area.y + area.h - pad*0.42;
   const k = s/WM_VB[2];
   ctx.save();
@@ -905,7 +905,7 @@ function renderTo(canvas, W, H, img){
   if(S.showLogo){
     ctx.save();
     ctx.globalAlpha=.88;
-    ctx.font = `600 ${Math.max(footerH*0.80, base*0.038)}px "Cairo", sans-serif`;
+    ctx.font = `600 ${Math.max(footerH*0.80, base*(tall?0.046:0.038))}px "Cairo", sans-serif`;
     ctx.textAlign='center'; ctx.textBaseline='middle';
     // the line must read on a navy card as well as a white one
     ctx.fillStyle = isDark(C('card')||C('bg1')||'#0a1a30') ? '#EFE3C6' : '#33425A';
@@ -973,7 +973,8 @@ async function exportOne(){
   const type=exportType(), q=(type==='image/png'?undefined:Number(S.qual||0.92));
   const b=await toBlob(d.w,d.h,type,q);
   if(!b){ toast('التصدير فشل، جرب تاني'); return; }
-  download(b, `medad-${d.w}x${d.h}.${exportExt()}`); toast('نزلت '+d.ar);
+  download(b, `medad-${d.w}x${d.h}.${exportExt()}`);
+  toast('نزلت '+arNum(d.w)+' × '+arNum(d.h)+(S.half?' (نصف المقاس)':''));
 }
 function zipStore(files){ // files: [{name, data:Uint8Array}]
   let size=0; const enc=new TextEncoder();
@@ -1123,9 +1124,13 @@ function applyQuote(t, src, cat){
   toast('اتحط الاقتباس في البطاقة');
 }
 function quoteOfDay(){
-  if(!BANK.length) return null;
+  // the day's quote is credited: only items with a verified author are eligible.
+  // category-labelled items stay in the bank for the user to pick, never as the day's quote.
+  const pool = BANK.filter(x=>x && x.a && String(x.a).trim());
+  const src = pool.length ? pool : BANK;
+  if(!src.length) return null;
   const d=new Date(); const seed=d.getFullYear()*372+d.getMonth()*31+d.getDate();
-  return BANK[seed % BANK.length];
+  return src[seed % src.length];
 }
 
 /* ============================ share ============================ */
@@ -1674,7 +1679,9 @@ function init(){
   let cold=true; try{ cold = !localStorage.getItem('medad.state'); }catch(e){}
   loadLocal();
   try{ if(localStorage.getItem('medad.simple')==='1') document.body.classList.add('simple'); }catch(e){}
-  fetch('fonts.json').then(r=>r.json()).then(m=>{ FONT_MANIFEST=m; return Promise.all([loadFont(S.font),loadFont('cairo'),loadFont('hafs')]); }).then(()=>{ if(BANK.length) normaliseState(); if(cold) seedQuoteOfDay(); render(); }).catch(()=>{ render(); });
+  fetch('fonts.json').then(r=>r.json()).then(m=>{ FONT_MANIFEST=m; const need = [loadFont(S.font),loadFont('cairo')];
+    if(S.kind==='ayah' || S.font==='hafs') need.push(loadFont('hafs'));
+    return Promise.all(need); }).then(()=>{ if(BANK.length) normaliseState(); if(cold) seedQuoteOfDay(); render(); }).catch(()=>{ render(); });
 
   document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ activeTab=b.dataset.tab; syncUI(); if(activeTab==='library') refreshLib(); });
 

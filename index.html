@@ -19,7 +19,7 @@ body.light{--bg:#f4f1ea;--panel:rgba(10,22,40,.04);--card:#ffffff;--text:#12233a
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
 body{font-family:'Cairo',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;
-  padding-bottom:calc(210px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased;transition:background .2s}
+  padding-bottom:calc(310px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased;transition:background .2s}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:radial-gradient(120% 55% at 85% -10%,rgba(212,175,95,.13),transparent 60%),
              radial-gradient(90% 50% at 0% 0%,rgba(64,120,200,.12),transparent 60%),
@@ -87,7 +87,7 @@ body.light .dock{background:linear-gradient(180deg,rgba(244,241,234,0),rgba(244,
 .btn{flex:1;border:0;border-radius:13px;padding:13px;font-family:'Cairo',sans-serif;font-size:14.5px;font-weight:700;cursor:pointer;
   background:linear-gradient(150deg,#f2dda6,#d4af5f 45%,#b3893c);color:#0a1729;box-shadow:0 8px 22px rgba(212,175,95,.22)}
 .btn.ghost{background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:none}
-.tabs{position:fixed;inset-inline:0;bottom:calc(60px + env(safe-area-inset-bottom));z-index:21;display:flex;gap:6px;
+.tabs{position:fixed;inset-inline:0;bottom:calc(132px + env(safe-area-inset-bottom));z-index:21;display:flex;gap:6px;
   padding:8px 14px 8px;overflow-x:auto;scrollbar-width:none;
   background:linear-gradient(180deg,rgba(4,8,15,0),rgba(4,8,15,.92) 45%);backdrop-filter:blur(8px)}
 body.light .tabs{background:linear-gradient(180deg,rgba(244,241,234,0),rgba(244,241,234,.95) 45%)}
@@ -98,7 +98,7 @@ body.light .tabs{background:linear-gradient(180deg,rgba(244,241,234,0),rgba(244,
 body.simple .adv{display:none}
 body.simple .tabs button[data-adv]{display:none}
 @media(min-width:760px){
-  body{padding-bottom:calc(240px + env(safe-area-inset-bottom))}
+  body{padding-bottom:calc(310px + env(safe-area-inset-bottom))}
   .tabs{max-width:620px;margin-inline:auto;left:0;right:0;padding-inline:0}
   .dock{max-width:620px;margin-inline:auto;left:0;right:0;border-radius:18px 18px 0 0;
     border:1px solid var(--line);border-bottom:0}
@@ -354,14 +354,14 @@ body.light .icobtn{background:#fff}
   <div class="wrap">
     <div class="dockrow" style="gap:6px;margin-bottom:6px">
       <select id="fmt" class="chip" style="flex:1;padding:8px 6px" aria-label="صيغة الصورة">
-        <option value="png">PNG — أوضح صورة</option>
-        <option value="jpeg">JPG — ملف أخف</option>
-        <option value="webp">WebP — أصغر حجم</option>
+        <option value="png">PNG أوضح</option>
+        <option value="jpeg">JPG أخف</option>
+        <option value="webp">WebP أصغر</option>
       </select>
       <select id="qual" class="chip" style="flex:1;padding:8px 6px" aria-label="الجودة">
-        <option value="0.95">جودة عالية</option>
-        <option value="0.85">جودة متوسطة</option>
-        <option value="0.7">حجم صغير</option>
+        <option value="0.95">عالية</option>
+        <option value="0.85">متوسطة</option>
+        <option value="0.7">صغيرة</option>
       </select>
       <button class="chip" id="half" aria-pressed="false" style="white-space:nowrap">نصف المقاس</button>
     </div>
@@ -371,6 +371,6 @@ body.light .icobtn{background:#fff}
   </div>
 </div>
 <div class="toast" id="toast"></div>
-<script src="app.js?v=1798162064"></script>
+<script src="app.js?v=1798162495"></script>
 </body>
 </html>
