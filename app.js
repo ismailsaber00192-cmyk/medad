@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798170532';   // stamped at deploy time, shown in the UI
+const BUILD='1798170764';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -720,7 +720,12 @@ function renderTo(canvas, W, H, img){
   // right of the mark's box — so the fit shrinks the type instead of capping every size
   const wmG0 = wmGeom(area);
   const markTop = wmG0.y0 - wmG0.edgeGap;
-  const bottomLimit = footerTopY - Math.max(base*0.02, gapQ*0.30);
+  // FOOTER ZONE: the bottom strip that holds the mark, the credit and the store footer. Its top
+  // edge is a hard line — the quote block and its band end above it on every size, so the band
+  // is never notched or cut and the mark can never meet it.
+  const zoneGap = Math.max(base*0.02, gapQ*0.30);
+  const footerZoneTop = markTop - zoneGap;
+  const bottomLimit = Math.min(footerTopY - zoneGap, footerZoneTop);
   // on a short card the band, the credit and the footer have very little room: reserve the
   // band→credit gap up front so the quote shrinks instead of the stack closing up
   const shortCard = area.h < area.w*0.85;
@@ -790,11 +795,7 @@ function renderTo(canvas, W, H, img){
     out.forEach(r=>{ r.rowH = r.blank ? maxSize*0.4 : r.size*S.leading; h += r.rowH; });
     // the band wraps the whole quote, so its padding comes out of the height budget
     const bandPad = bandOn ? padY*2 : 0;
-    const blockBottom = (topMin + bottomLimit + h + bandPad)/2;   // centred placement
-    const reachesCorner = blockBottom > markTop;
-    const cxq = area.x + area.w/2;
-    const clearOfMark = out.every(r=> r.blank || (cxq - r.inkW/2) >= (wmG0.x1 + maxSize*0.10));
-    const fits = h + bandPad <= availQH && out.every(r=> r.blank || r.inkW <= availW) && (!reachesCorner || clearOfMark);
+    const fits = h + bandPad <= availQH && out.every(r=> r.blank || r.inkW <= availW);
     return {rows:out, h, fits, blkAsc, blkDesc, padY, bandH};
   };
 
@@ -821,14 +822,7 @@ function renderTo(canvas, W, H, img){
   let res = fitQuote();
   // by construction: if the block can reach the brand's corner, the quote's column is narrowed by
   // the mark's width, so the text wraps AROUND the mark and no line can be drawn into its box
-  {
-    const blockBottom0 = (topMin + bottomLimit + res.lay.h + (bandOn ? res.lay.padY*2 : 0))/2;
-    if(bandOn && blockBottom0 > markTop){
-      const reserve = (wmG0.x1 + Math.max(base*0.02, qIdeal*0.12)) - (area.x + pad);
-      const narrow = availW - Math.max(0, reserve);
-      if(narrow > availW*0.42){ QW = narrow; res = fitQuote(); }
-    }
-  }
+  // (the footer zone keeps every line above the mark, so the column keeps its full width)
   // two states only: the whole quote in the band, or the whole quote plain and bigger
   // the highlight stays on when the user turned it on: the fit already reserves its padding
   if(bandOn && !res.lay.fits){ bandOn = false; }
@@ -1007,15 +1001,14 @@ function renderTo(canvas, W, H, img){
     // the brand's corner is reserved: the band is clipped above the mark, at every size
     const wmG = wmGeom(area);
     const clipTop = area.y+clipIn*0.5;
-    const clipBot = area.y+area.h-clipIn;   // the corner is carved out by the notch below, not by a straight cut
+    const clipBot = Math.min(area.y+area.h-clipIn, footerZoneTop);   // the band ends at the footer zone
     window.__L = Object.assign(window.__L||{}, {bandY0:Math.round(by0), bandY1:Math.round(by1), bandClipBot:Math.round(clipBot), wmTop:Math.round(wmG.y0), wmLeft:Math.round(wmG.x0), bandMarkGap:Math.round(wmG.y0 - by1)});
     ctx.save();
     // clip = the content box minus the brand's corner (even-odd), so the band never enters
     // the mark's box but can still run full width past it
     ctx.beginPath();
     rr(ctx, cx0, clipTop, cx1-cx0, Math.max(1,clipBot-clipTop), base*0.02);
-    ctx.rect(wmG.x0, wmG.y0, wmG.x1-wmG.x0, wmG.y1-wmG.y0);
-    ctx.clip('evenodd');
+    ctx.clip();
     drawHighlight(ctx, {x0:bx0, x1:bx1, y0:by0, y1:by1, maxRx}, qSize, geo[geo.length-1].baseline, hlColor(),
       S.hl.shape||'swipe', (S.hl.alpha==null?0.55:S.hl.alpha), !isDark(C('card')||'#0a1a30'));
     ctx.restore();
@@ -1323,12 +1316,31 @@ function cats(){
   BANK.forEach(q=>set.add(q.c||'عام'));
   return Array.from(set);
 }
+// occasions: only what an entry's own text makes unambiguous. Nothing is inferred, so an
+// untagged entry is simply «عام» and stays in the normal library.
+function occs(){
+  const set=new Set();
+  BANK.forEach(q=>{ if(q.oc) set.add(q.oc); });
+  return Array.from(set);
+}
+let qOcc=null;
 function refreshLib(){
   const catsEl=$('qcats'); if(!catsEl) return;
   catsEl.innerHTML='';
   cats().forEach(c=>{ catsEl.appendChild(chip(c, c===qCat, ()=>{ qCat=c; qFavOnly=false; refreshLib(); })); });
+  const occEl=$('qocc');
+  if(occEl){
+    occEl.innerHTML='';
+    const os=occs();
+    occEl.hidden = os.length===0;
+    if(os.length){
+      occEl.appendChild(chip('الكل', !qOcc, ()=>{ qOcc=null; refreshLib(); }));
+      os.forEach(o=>occEl.appendChild(chip(o, qOcc===o, ()=>{ qOcc=o; qFavOnly=false; refreshLib(); })));
+    }
+  }
   const list=$('qlist'); list.innerHTML='';
   const rows = BANK.filter(q=>{
+    if(qOcc && q.oc!==qOcc) return false;
     if(qFavOnly && !FAVS.has(q.t)) return false;
     if(qCat!=='الكل' && (q.c||'عام')!==qCat) return false;
     if(qTerm){ const nt=normAr(qTerm); if(!nt) {} else if(normAr(q.t).indexOf(nt)===-1 && normAr(q.a||q.s||'').indexOf(nt)===-1) return false; }
@@ -1904,6 +1916,7 @@ function syncUI(){
   const vb=$('verified'); if(vb) vb.setAttribute('aria-pressed', S.profile.verified?'true':'false');
   document.querySelectorAll('#kinds .chip').forEach((b,i)=>b.setAttribute('aria-pressed', KINDS[i].id===S.kind?'true':'false'));
   $('attrib').value=S.attrib||'';
+  if(typeof textCounter==='function') try{ textCounter(); }catch(e){}
   if($('profs')){ buildProfs();
     $('logoText').value=S.profile.logoText||'';
     $('logoOn').setAttribute('aria-pressed', S.showLogo?'true':'false');
@@ -1933,7 +1946,7 @@ function syncUI(){
   if(orow) [...orow.children].forEach(b=>b.setAttribute('aria-pressed', b.dataset.orn===S.orn2?'true':'false'));
   $('hlOn').setAttribute('aria-pressed', S.hl.on?'true':'false');
   $('hlColor').value=hlColor();
-  $('scale').value=S.scale; $('scaleNote').textContent=arNum(S.scale)+'٪';
+  $('scale').value=S.scale; $('scaleNote').textContent=arNum(S.scale)+'٪ من الحجم';
   $('leading').value=Math.round(S.leading*100); $('leadingNote').textContent=arNum(Math.round(S.leading*100))+'٪';
   $('colCard').value=C('card')||'#0C2140';
   $('colText').value=C('text');
@@ -1980,7 +1993,14 @@ function init(){
     if(S.kind!=='store' && S.info && S.info.type!=='none') S.info={type:'none',a:'',b:''};
     saveLocal();
   },450); };
-  $('text').addEventListener('input', e=>{ S.text=e.target.value; S.lines=[]; schedule(); buildLines(); queueSave(); });
+  const textCounter=()=>{
+    const el=$('textCount'), ta=$('text'); if(!el||!ta) return;
+    const n=ta.value.length, lim=+ta.getAttribute('maxlength')||1200;
+    if(n<300){ el.textContent='كل سطر بتحكم لوحده'; el.classList.remove('lim'); return; }
+    el.textContent = n>=lim ? ('الحد الأقصى '+arNum(lim)+' حرف — الباقي مش هيتكتب') : (arNum(n)+' / '+arNum(lim)+' حرف');
+    el.classList.toggle('lim', n>=lim);
+  };
+  $('text').addEventListener('input', e=>{ S.text=e.target.value; S.lines=[]; textCounter(); schedule(); buildLines(); queueSave(); });
   $('name').addEventListener('input', e=>{ S.profile.name=e.target.value; schedule(); });
   $('handle').addEventListener('input', e=>{ S.profile.handle=e.target.value; schedule(); });
   $('attrib').addEventListener('input', e=>{ S.attrib=e.target.value; schedule(); queueSave(); });
@@ -2018,7 +2038,7 @@ function init(){
   if($('verified')) $('verified').onclick=()=>toast('علامة التوثيق مش خيار — دي علامة الجمل ستور بس');
   $('hlOn').onclick=()=>{ S.hl.on=!S.hl.on; pushHistory(); syncUI(); render(); };
   $('hlColor').oninput=e=>{ S.hl.color=e.target.value; schedule(); saveLocal(); };
-  $('scale').oninput=e=>{ S.scale=+e.target.value; $('scaleNote').textContent=arNum(S.scale)+'٪'; schedule(); };
+  $('scale').oninput=e=>{ S.scale=+e.target.value; $('scaleNote').textContent=arNum(S.scale)+'٪ من الحجم'; schedule(); };
   $('leading').oninput=e=>{ S.leading=+e.target.value/100; $('leadingNote').textContent=arNum(e.target.value)+'٪'; schedule(); };
   $('colCard').oninput=e=>{ S.col.card=e.target.value; schedule(); };
   $('colText').oninput=e=>{ S.col.text=e.target.value; schedule(); };

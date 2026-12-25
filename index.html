@@ -46,6 +46,8 @@ canvas#stage{display:block;max-width:100%;max-height:44vh;width:auto;height:auto
 .lbl{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 8px}
 .lbl b{font-size:12.5px}.lbl i{font-style:normal;font-size:10.5px;color:var(--muted)}
 .row{display:flex;gap:7px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
+#sizes{flex-wrap:wrap;overflow:visible}
+#sizes .chip{flex:0 0 auto}
 .row::-webkit-scrollbar{display:none}
 .chip{flex:0 0 auto;border:1px solid rgba(127,127,127,.22);background:var(--card);color:var(--text);
   border-radius:11px;padding:8px 12px;font-size:12.5px;font-family:'Cairo',sans-serif;cursor:pointer;white-space:nowrap}
@@ -125,6 +127,7 @@ body.light .stage{background:rgba(10,22,40,.06);box-shadow:0 10px 26px rgba(10,2
 body.light .stage-note{color:#12233a;background:rgba(255,255,255,.86)}
 body.light .chip[aria-pressed=true]{background:rgba(212,175,95,.30);color:#5a4112;border-color:#b08a3e}
 body.light .icobtn{background:#fff}
+.lbl i.lim{color:#E0B95A}
 .fitnote{margin:7px 2px 0;font-size:11.5px;line-height:1.65;color:var(--muted)}
 </style>
 </head>
@@ -204,8 +207,8 @@ body.light .icobtn{background:#fff}
 
   <div class="panel" id="panel-text" hidden>
     <div class="card">
-      <div class="lbl"><b>الاقتباس</b><i>كل سطر بتحكم لوحده</i></div>
-      <textarea id="text" maxlength="400"></textarea>
+      <div class="lbl"><b>الاقتباس</b><i id="textCount">كل سطر بتحكم لوحده</i></div>
+      <textarea id="text" maxlength="1200"></textarea>
     </div>
     <div class="card">
       <div class="lbl"><b>نوع البطاقة</b><i>آية / حديث / مثل / ذكر</i></div>
@@ -303,6 +306,7 @@ body.light .icobtn{background:#fff}
       <div class="lbl"><b>بنك الاقتباسات</b><i id="bankCount"></i></div>
       <input type="text" id="qsearch" placeholder="ابحث في الاقتباسات…">
       <div class="row" id="qcats" style="margin-top:8px"></div>
+      <div class="row" id="qocc" style="margin-top:6px" hidden></div>
       <div class="row" style="margin-top:6px">
         <button class="chip" id="qrand">اقتباس عشوائي</button>
         <button class="chip" id="qday">اقتباس اليوم</button>
@@ -374,6 +378,6 @@ body.light .icobtn{background:#fff}
   </div>
 </div>
 <div class="toast" id="toast"></div>
-<script src="app.js?v=1798170532"></script>
+<script src="app.js?v=1798170764"></script>
 </body>
 </html>
