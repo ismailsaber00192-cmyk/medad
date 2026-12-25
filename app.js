@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798171562';   // stamped at deploy time, shown in the UI
+const BUILD='1798174586';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -724,7 +724,20 @@ function renderTo(canvas, W, H, img){
   // edge is a hard line — the quote block and its band end above it on every size, so the band
   // is never notched or cut and the mark can never meet it.
   const zoneGap = Math.max(base*0.02, gapQ*0.30);
-  const footerZoneTop = markTop - zoneGap;
+  // the credit is a source line: it has a minimum legible size, and the zone grows for it
+  // rather than the credit going smaller
+  const creditMin = Math.max(12, base*0.024);
+  const creditTxt0 = '— '+((S.attrib||'').trim());
+  const creditMaxW0 = area.w - area.w*0.055*2 - pad*0.40;
+  let creditLinesNeeded = 0;
+  if(attribOn0){
+    ctx.save(); ctx.font = `500 ${creditMin}px "Cairo", sans-serif`;
+    const cw0 = ctx.measureText(creditTxt0).width;
+    ctx.restore();
+    creditLinesNeeded = cw0<=creditMaxW0 ? 1 : Math.min(3, Math.ceil(cw0/creditMaxW0));
+  }
+  const zoneExtra = creditLinesNeeded>1 ? (creditLinesNeeded-1)*creditMin*1.30 : 0;
+  const footerZoneTop = markTop - zoneGap - zoneExtra;
   const bottomLimit = Math.min(footerTopY - zoneGap, footerZoneTop);
   // on a short card the band, the credit and the footer have very little room: reserve the
   // band→credit gap up front so the quote shrinks instead of the stack closing up
@@ -929,7 +942,10 @@ function renderTo(canvas, W, H, img){
   }
 
   // ---- quote
-  const textColor = C('text');
+  // the quote's ink must reach a real ratio against the surface it actually lands on, whatever
+  // the template and whatever the scale — the palette's colour is a preference, not a decision
+  const textColor = bestText(C('card')||C('bg1')||'#0a1a30', C('text')).color;
+  window.__L = Object.assign(window.__L||{}, {textColor:textColor, textRatio:+contrastRatio(textColor, C('card')||C('bg1')||'#0a1a30').toFixed(2)});
   const K = KINDS.find(k=>k.id===S.kind) || KINDS[0];
   if(badgeOn){
     const bs = badgeBs;
@@ -1097,11 +1113,11 @@ function renderTo(canvas, W, H, img){
       // the credit is the line most likely to grow (long collection, long narrator, or a typed
       // author): it shrinks to stay inside the frame instead of running past the border
       const creditTxt = '— '+S.attrib.trim();
-      let asFit = as;
+      let asFit = Math.max(as, creditMin);
       const creditMaxW = area.w - area.w*0.055*2 - pad*0.40;
       ctx.font = `500 ${asFit}px "Cairo", sans-serif`;
       let g2 = 0;
-      while(ctx.measureText(creditTxt).width > creditMaxW && asFit > base*0.018 && g2++ < 40){
+      while(ctx.measureText(creditTxt).width > creditMaxW && asFit > creditMin && g2++ < 40){
         asFit *= 0.94; ctx.font = `500 ${asFit}px "Cairo", sans-serif`;
       }
       // last resort: if it still does not fit at the floor, wrap to two lines. Never outside the
@@ -1122,10 +1138,20 @@ function renderTo(canvas, W, H, img){
           a = words.slice(0,best).join(' '); b = words.slice(best).join(' ');
         }
         let g3 = 0;
-        while((ctx.measureText(a).width > creditMaxW || ctx.measureText(b).width > creditMaxW) && asFit > base*0.014 && g3++ < 30){
+        while((ctx.measureText(a).width > creditMaxW || ctx.measureText(b).width > creditMaxW) && asFit > creditMin && g3++ < 30){
           asFit *= 0.94; ctx.font = `500 ${asFit}px "Cairo", sans-serif`;
         }
-        creditLines = [a,b];
+        // still too wide at the floor: a third line is better than a smaller source line
+        if(ctx.measureText(b).width > creditMaxW){
+          const w2 = b.split(' ');
+          let best2 = 1, bd = 1e9;
+          for(let i=1;i<w2.length;i++){
+            const ww = ctx.measureText(w2.slice(0,i).join(' ')).width;
+            const d = Math.abs(ww - creditMaxW/2);
+            if(d < bd){ bd = d; best2 = i; }
+          }
+          creditLines = [a, w2.slice(0,best2).join(' '), w2.slice(best2).join(' ')];
+        } else creditLines = [a,b];
       }
       ctx.textAlign='center'; ctx.textBaseline='middle';
       ctx.globalAlpha=1; ctx.fillStyle=bestText(C('card')||'#0a1a30', C('handle')).color;
@@ -1135,10 +1161,10 @@ function renderTo(canvas, W, H, img){
       if(creditLines.length === 1){
         ctx.fillText(creditLines[0], cx, ay);
       } else {
-        const lead = asFit*0.58;
-        const ayTop = Math.min(ay - lead, footerTopY - asFit*1.10 - lead);
-        ctx.fillText(creditLines[0], cx, ayTop);
-        ctx.fillText(creditLines[1], cx, ayTop + lead*2);
+        const lead = asFit*0.62;
+        const n = creditLines.length;
+        const ayTop = Math.min(ay - lead*((n-1)), footerTopY - asFit*1.05 - lead*(n-1));
+        creditLines.forEach((ln,i)=>ctx.fillText(ln, cx, ayTop + lead*2*i));
       }
       ctx.restore();
     }
