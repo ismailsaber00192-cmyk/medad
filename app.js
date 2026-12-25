@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798169212';   // stamped at deploy time, shown in the UI
+const BUILD='1798169534';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -948,6 +948,7 @@ function renderTo(canvas, W, H, img){
     }
     ry += rowH;
   });
+  let bandTop=null, bandBot=null;
   if(bandOn && geo.length){
     const padX = meta.padY*0.60;
     // every decoration stays inside the card's content box with a margin
@@ -972,6 +973,9 @@ function renderTo(canvas, W, H, img){
     drawHighlight(ctx, {x0:bx0, x1:bx1, y0:by0, y1:by1, maxRx}, qSize, geo[geo.length-1].baseline, hlColor(),
       S.hl.shape||'swipe', (S.hl.alpha==null?0.55:S.hl.alpha), !isDark(C('card')||'#0a1a30'));
     ctx.restore();
+    // where the band actually ends: the clip may have cut it above the mark's corner
+    bandTop = by0; bandBot = Math.min(by1, clipBot);
+    window.__L.bandY1 = Math.round(bandBot);
   }
   const hlInk = bandOn ? bestText(hlEffective(), textColor).color : null;
   geo.forEach(g=>{
@@ -979,7 +983,9 @@ function renderTo(canvas, W, H, img){
     ctx.save();
     ctx.font = `${r.weight||700} ${r.size}px "${f.css}", serif`;
     ctx.direction='rtl'; ctx.textAlign='right'; ctx.textBaseline='alphabetic';
-    ctx.fillStyle = hlInk || textColor;
+    // the ink follows where the line actually is: only a line inside the band takes the on-band colour
+    const inBand = bandOn && hlInk && bandTop!=null && g.baseline - r.size*0.92 >= bandTop && g.baseline + r.size*0.30 <= bandBot;
+    ctx.fillStyle = inBand ? hlInk : textColor;
     if(!isDark(C('card')||'#0a1a30') && !hlInk){ ctx.shadowColor='rgba(0,0,0,.10)'; ctx.shadowBlur=r.size*0.06; }
     ctx.fillText(r.text, g.ax, g.baseline);
     ctx.restore();
