@@ -706,7 +706,9 @@ function renderTo(canvas, W, H, img){
   let qSize = res.q, rows = res.lay.rows, qH = res.lay.h, meta = res.lay;
 
   const KB = KINDS.find(k=>k.id===S.kind) || KINDS[0];
-  const badgeOn = !!(KB.badge && (S.kind!=='ayah' || quranAllowed()));
+  // one label only: when the credit line already carries the item's label, no badge
+  const labelInCredit = !!((S.kind==='quote'||S.kind==='proverb') && S.attrib && S.attrib.trim());
+  const badgeOn = !!(KB.badge && (S.kind!=='ayah' || quranAllowed()) && !labelInCredit);
   const badgeBs = Math.max(11, nameSize*0.42);
   const badgeH = badgeOn ? badgeBs*2.15 : 0;
   const attribOn = !!(S.attrib && S.attrib.trim() && !(S.info && S.info.type && S.info.type!=='none'));
@@ -1814,6 +1816,8 @@ function init(){
     if($('qual')) $('qual').value=String(S.qual||0.95);
     if($('half')) $('half').setAttribute('aria-pressed', S.half?'true':'false');
   };
+  const fitDock=()=>{ const d=document.querySelector('.dock'); if(d) document.body.style.paddingBottom=(d.offsetHeight+20)+'px'; };
+  fitDock(); setTimeout(fitDock,400); addEventListener('resize',fitDock);
   if($('fmt')) $('fmt').onchange=e=>{ S.fmt=e.target.value; saveLocal(); syncExp(); toast(e.target.options[e.target.selectedIndex].text); };
   if($('qual')) $('qual').onchange=e=>{ S.qual=Number(e.target.value); saveLocal(); syncExp(); };
   if($('half')) $('half').onclick=()=>{ S.half=!S.half; saveLocal(); syncExp(); };
