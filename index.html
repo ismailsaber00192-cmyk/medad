@@ -238,6 +238,7 @@ body.light .icobtn{background:#fff}
       <div class="avrow">
         <div class="av" id="avatarPrev">أ</div>
         <label class="filelabel">ارفع صورة<input type="file" id="avatarFile" accept="image/*" hidden></label>
+        <button class="chip" id="avatarClear" hidden>ارجع لعلامة مِداد</button>
       </div>
       <div style="margin-top:10px"><input type="text" id="name" placeholder="الاسم"></div>
       <div style="margin-top:8px"><input type="text" id="handle" placeholder="@اسم_الحساب"></div>
@@ -350,11 +351,26 @@ body.light .icobtn{background:#fff}
 </div>
 
 <div class="dock">
-  <div class="wrap"><div class="dockrow">
-    <button class="btn" id="dl">نزّل البطاقة PNG</button>
-  </div></div>
+  <div class="wrap">
+    <div class="dockrow" style="gap:6px;margin-bottom:6px">
+      <select id="fmt" class="chip" style="flex:1;padding:8px 6px" aria-label="صيغة الصورة">
+        <option value="png">PNG — أوضح صورة</option>
+        <option value="jpeg">JPG — ملف أخف</option>
+        <option value="webp">WebP — أصغر حجم</option>
+      </select>
+      <select id="qual" class="chip" style="flex:1;padding:8px 6px" aria-label="الجودة">
+        <option value="0.95">جودة عالية</option>
+        <option value="0.85">جودة متوسطة</option>
+        <option value="0.7">حجم صغير</option>
+      </select>
+      <button class="chip" id="half" aria-pressed="false" style="white-space:nowrap">نصف المقاس</button>
+    </div>
+    <div class="dockrow">
+      <button class="btn" id="dl">نزّل الصورة</button>
+    </div>
+  </div>
 </div>
 <div class="toast" id="toast"></div>
-<script src="app.js?v=1798161224"></script>
+<script src="app.js?v=1798161388"></script>
 </body>
 </html>
