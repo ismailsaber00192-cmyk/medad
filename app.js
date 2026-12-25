@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798168295';   // stamped at deploy time, shown in the UI
+const BUILD='1798168477';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -676,13 +676,15 @@ function renderTo(canvas, W, H, img){
   // everything is placed inside the card's own frame: the header clears the inner
   // frame line, the store footer owns the bottom band, the credit sits above it
   const framed = (t.orn==='frame' || t.orn==='double');
-  const frameIn = Math.min(W,H)*0.055 + Math.max(6, base*0.014);   // inner frame line + clear air, on every template
-  // the frame line is inset by a fraction of the card's own HEIGHT at the bottom, so the
-  // footer clears it on tall cards too (a story's inner line is far higher than a square's)
-  const footerInset = Math.max(pad*0.72, area.h*0.055 + footerSize*0.50);   // +20% more air: the gap has to read at half size too
-  const footerBaseY = area.y + area.h - footerInset - base*0.022;
+  // one margin, measured from the frame's inner line at the top and at the bottom, so the card
+  // reads symmetric: the avatar's air above equals the footer's air below, on every size
+  const frameTopY = framed ? area.y + area.h*0.055 : area.y + area.h*0.022;
+  const innerBottomY = framed ? area.y + area.h - area.h*0.055 : area.y + area.h - area.h*0.022;
+  const edgeGap = Math.max(gapA*0.85, area.h*0.022);
+  const topMin = frameTopY + edgeGap;
+  const footerBaseY = innerBottomY - edgeGap - footerSize*0.45;
   const footerTopY = footerBaseY - footerSize*0.62;
-  const topMin = area.y + frameIn + Math.max(gapA*0.85, pad*0.30);
+  window.__L = {topMin:Math.round(topMin), frameTopY:Math.round(frameTopY), edgeGap:Math.round(edgeGap), innerBottomY:Math.round(innerBottomY), footerBaseY:Math.round(footerBaseY), footerSize:Math.round(footerSize), avD:Math.round(avD)};
 
   const stackH = avD + gapA + (S.showName?nameSize*1.25:0) + (S.showHandle?gapB+handleSize*1.3:0);
   const rowBlockH = Math.max(avD, nameSize*1.25 + (S.showHandle?gapB+handleSize*1.3:0));
