@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798176352';   // stamped at deploy time, shown in the UI
+const BUILD='1798177366';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -1175,10 +1175,11 @@ function renderTo(canvas, W, H, img){
       const hardMin = Math.max(10, creditMin*0.55);
       // the credit block also has to FIT VERTICALLY between the band and the footer: when the
       // wrapped lines run out of room, the size gives way (the frame and the footer never do)
-      const creditRoom = Math.max(0, footerTopY - (bandBot!=null? bandBot : footerZoneTop) - creditMin*0.35);
+      const gapMin = Math.max(base*0.020, creditMin*0.45);
+      const creditRoom = Math.max(0, footerTopY - (bandBot!=null? bandBot : footerZoneTop) - gapMin*2);
       const fitsBoth = (size, lines)=>{
-        const lead = size*0.62*2;
-        const blockH = (lines.length-1)*lead + size;
+        const pitch = size*1.24;
+        const blockH = (lines.length-1)*pitch + size*1.0;
         const tooWide = lines.some(l=>{ ctx.font = `500 ${size}px "Cairo", sans-serif`; return ctx.measureText(l).width > creditMaxW; });
         return !tooWide && blockH <= creditRoom;
       };
@@ -1195,11 +1196,15 @@ function renderTo(canvas, W, H, img){
         window.__L.creditBox = {top:Math.round(ay - asFit*0.5), bot:Math.round(ay + asFit*0.5)};
         ctx.fillText(creditLines[0], cx, ay);
       } else {
-        const lead = asFit*0.62;
+        // anchor the block's LAST line just above the footer, so the block grows upward and its
+        // bottom can never drift into the footer (and its top is checked against the band)
+        const pitch = asFit*1.24;
         const n = creditLines.length;
-        const ayTop = Math.min(ay - lead*((n-1)), footerTopY - asFit*1.05 - lead*(n-1));
-        creditLines.forEach((ln,i)=>ctx.fillText(ln, cx, ayTop + lead*2*i));
-        window.__L.creditBox = {top:Math.round(ayTop - asFit*0.5), bot:Math.round(ayTop + lead*2*(creditLines.length-1) + asFit*0.5)};
+        const gapFoot = Math.max(base*0.018, asFit*0.45);
+        const lastBase = footerTopY - gapFoot - asFit*0.35;
+        const ayTop = lastBase - (n-1)*pitch;
+        creditLines.forEach((ln,i)=>ctx.fillText(ln, cx, ayTop + pitch*i));
+        window.__L.creditBox = {top:Math.round(ayTop - asFit*0.62), bot:Math.round(lastBase + asFit*0.35)};
       }
       ctx.restore();
     }
