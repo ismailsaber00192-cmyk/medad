@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798174773';   // stamped at deploy time, shown in the UI
+const BUILD='1798174975';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -333,8 +333,27 @@ function bestText(bg, pref){
 function srcOver(hl,bg,alpha){ const h=_hx(hl), b=_hx(bg);
   const out=h.map((v,i)=>Math.round(v*alpha + b[i]*(1-alpha)));
   return '#'+out.map(v=>Math.min(255,Math.max(0,v)).toString(16).padStart(2,'0')).join(''); }
-function hlEffective(){ const cardBg=C('card')||'#0a1a30'; const onL=!isDark(cardBg);
-  return onL ? mulBlend(hlColor(), cardBg, Math.min(0.92, S.hl.alpha*0.85)) : srcOver(hlColor(), cardBg, S.hl.alpha); }
+// a highlight has to read AS a highlight: the band's own colour is deepened (identity kept,
+// presence added) until it separates from the card by at least 1.8:1. The ink is untouched.
+function hlBand(){
+  const cardBg=C('card')||'#0a1a30', onL=!isDark(cardBg);
+  const a0=(S.hl.alpha==null?0.55:S.hl.alpha);
+  let col=hlColor(), a=a0;
+  const eff=()=> onL ? mulBlend(col, cardBg, Math.min(0.92, a*0.85)) : srcOver(col, cardBg, a);
+  let g=0;
+  while(contrastRatio(eff(), cardBg) < 1.8 && g++ < 30){
+    col = shade(col, isDark(col) ? 8 : -8);
+    a = Math.min(1, a + 0.03);
+  }
+  return {color:col, alpha:a, ratio:contrastRatio(eff(), cardBg)};
+}
+function hlEffective(){ const b=hlBand(); const cardBg=C('card')||'#0a1a30'; const onL=!isDark(cardBg);
+  return onL ? mulBlend(b.color, cardBg, Math.min(0.92, b.alpha*0.85)) : srcOver(b.color, cardBg, b.alpha); }
+
+
+// every piece of text on the card goes through this: measure against the surface it sits on and
+// move to a passing colour when the palette's choice fails. Nothing is a pale tint on a pale ground.
+function inkOn(pref){ const bg=C('card')||C('bg1')||'#0a1a30'; return bestText(bg, pref).color; }
 
 function isDark(hex){
   if(!hex) return true;
@@ -496,7 +515,7 @@ function circleAvatar(ctx,cx,cy,d,img,contain){
     const cardCol = C('card') || C('bg1');
     ctx.fillStyle = shade(cardCol, isDark(cardCol) ? 26 : -18);
     ctx.fillRect(cx-r,cy-r,r*2,r*2);
-    ctx.fillStyle = C('accent');
+    ctx.fillStyle = inkOn(C('accent'));
     ctx.font = `700 ${d*0.5}px "Cairo", sans-serif`;
     ctx.textAlign='center'; ctx.textBaseline='middle';
     const nm=(S.profile.name||'م').trim();
@@ -726,7 +745,7 @@ function renderTo(canvas, W, H, img){
   const zoneGap = Math.max(base*0.02, gapQ*0.30);
   // the credit is a source line: it has a minimum legible size, and the zone grows for it
   // rather than the credit going smaller
-  const creditMin = Math.max(12, base*0.024);
+  const creditMin = Math.max(12, base*(area.h < area.w*0.85 ? 0.040 : 0.024));
   const creditTxt0 = '— '+((S.attrib||'').trim());
   const creditMaxW0 = area.w - area.w*0.055*2 - pad*0.40;
   let creditLinesNeeded = 0;
@@ -883,7 +902,7 @@ function renderTo(canvas, W, H, img){
     ctx.save(); ctx.textAlign='right'; ctx.textBaseline='middle'; ctx.direction='rtl';
     if(S.showName){
       ctx.font = `700 ${nameSize}px "Cairo", sans-serif`;
-      ctx.fillStyle = C('name'); ctx.globalAlpha = nameIsHint0 ? 0.45 : 1;
+      ctx.fillStyle = inkOn(C('name')); ctx.globalAlpha = nameIsHint0 ? 0.45 : 1;
       const hasTick = !!(S.profile.verified && !nameIsHint0);
       ctx.fillText(nm0, rightX - (hasTick? tickS*1.34 : 0), ny);
       if(hasTick) tick(ctx, rightX - tickS, ny - tickS/2, tickS);
@@ -891,7 +910,7 @@ function renderTo(canvas, W, H, img){
     }
     if(S.showHandle){
       ctx.font = `500 ${handleSize}px "Cairo", sans-serif`;
-      ctx.fillStyle = C('handle'); ctx.globalAlpha = hd0 ? 1 : 0.45;
+      ctx.fillStyle = inkOn(C('handle')); ctx.globalAlpha = hd0 ? 1 : 0.45;
       ctx.direction='ltr';
       ctx.fillText(hd0 || '@حسابك', rightX, ny + nameSize*1.00);
       ctx.globalAlpha = 1;
@@ -913,7 +932,7 @@ function renderTo(canvas, W, H, img){
     ctx.save();
     ctx.font = `700 ${nameSize}px "Cairo", sans-serif`;
     ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillStyle = C('name'); ctx.globalAlpha = nameIsHint ? 0.45 : 1;
+    ctx.fillStyle = inkOn(C('name')); ctx.globalAlpha = nameIsHint ? 0.45 : 1;
     const tw = ctx.measureText(nm).width;
     const tickS = nameSize*0.68;
     const totalW = tw + ((S.profile.verified && !nameIsHint)? tickS*1.35 : 0);
@@ -928,7 +947,7 @@ function renderTo(canvas, W, H, img){
   if(S.showHandle){
     ctx.save();
     ctx.font = `500 ${handleSize}px "Cairo", sans-serif`;
-    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle = C('handle');
+    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle = inkOn(C('handle'));
     ctx.direction='ltr';
     const hd = (S.profile.handle||'').trim();
     ctx.globalAlpha = hd ? 1 : 0.45;
@@ -960,7 +979,7 @@ function renderTo(canvas, W, H, img){
         ctx.globalAlpha=1; ctx.fillStyle=C('card');
         rr(ctx, cx-bw/2-bs*0.75, by-bs*0.92, bw+bs*1.5, bs*1.84, bs*0.35); ctx.fill();
       }
-      ctx.globalAlpha=.95; ctx.fillStyle=C('accent');
+      ctx.globalAlpha=.95; ctx.fillStyle=inkOn(C('accent'));
       ctx.fillText(K.badge, cx, by);
       ctx.globalAlpha=.32; ctx.strokeStyle=C('accent'); ctx.lineWidth=Math.max(1, bs*0.07);
       ctx.beginPath(); ctx.moveTo(cx+bw/2+bs*0.95, by); ctx.lineTo(cx+bw/2+bs*0.95+bs*1.6, by); ctx.stroke();
@@ -1025,8 +1044,9 @@ function renderTo(canvas, W, H, img){
     ctx.beginPath();
     rr(ctx, cx0, clipTop, cx1-cx0, Math.max(1,clipBot-clipTop), base*0.02);
     ctx.clip();
-    drawHighlight(ctx, {x0:bx0, x1:bx1, y0:by0, y1:by1, maxRx}, qSize, geo[geo.length-1].baseline, hlColor(),
-      S.hl.shape||'swipe', (S.hl.alpha==null?0.55:S.hl.alpha), !isDark(C('card')||'#0a1a30'));
+    const _band = hlBand();
+    drawHighlight(ctx, {x0:bx0, x1:bx1, y0:by0, y1:by1, maxRx}, qSize, geo[geo.length-1].baseline, _band.color,
+      S.hl.shape||'swipe', _band.alpha, !isDark(C('card')||'#0a1a30'));
     ctx.restore();
     // where the band actually ends: the clip may have cut it above the mark's corner
     bandTop = by0; bandBot = Math.min(by1, clipBot);
@@ -1034,7 +1054,7 @@ function renderTo(canvas, W, H, img){
     window.__L.markBox = {x0:Math.round(wmG.x0),y0:Math.round(wmG.y0),x1:Math.round(wmG.x1),y1:Math.round(wmG.y1)};
   }
   const hlInk = bandOn ? bestText(hlEffective(), textColor).color : null;
-  if(bandOn) window.__L = Object.assign(window.__L||{}, {hlInk:hlInk, hlSurface:hlEffective(),
+  if(bandOn) window.__L = Object.assign(window.__L||{}, {hlBandColor:hlBand().color, hlBandRatio:+hlBand().ratio.toFixed(2), hlInk:hlInk, hlSurface:hlEffective(),
     hlRatio: bandOn ? +contrastRatio(hlInk, hlEffective()).toFixed(2) : null});
   ctx.save();
   ctx.beginPath();
@@ -1081,7 +1101,7 @@ function renderTo(canvas, W, H, img){
     ctx.save(); ctx.textAlign='left'; ctx.textBaseline='middle';
     if(S.showName){
       ctx.font = `700 ${nameSize}px "Cairo", sans-serif`;
-      ctx.fillStyle = C('name'); ctx.globalAlpha = nameIsHint0 ? 0.45 : 1;
+      ctx.fillStyle = inkOn(C('name')); ctx.globalAlpha = nameIsHint0 ? 0.45 : 1;
       ctx.direction='rtl';
       ctx.fillText(nm0, x0, ny);
       if(hasTick0) tick(ctx, x0 + ctx.measureText(nm0).width + tickS*0.34, ny - tickS/2, tickS);
@@ -1089,7 +1109,7 @@ function renderTo(canvas, W, H, img){
     }
     if(S.showHandle){
       ctx.font = `500 ${handleSize}px "Cairo", sans-serif`;
-      ctx.fillStyle = C('handle'); ctx.globalAlpha = hd0 ? 1 : 0.45;
+      ctx.fillStyle = inkOn(C('handle')); ctx.globalAlpha = hd0 ? 1 : 0.45;
       ctx.direction='ltr';
       ctx.fillText(hd0 || '@حسابك', x0, ny + nameSize*1.00);
       ctx.globalAlpha = 1;
@@ -1235,7 +1255,7 @@ function renderTo(canvas, W, H, img){
     ctx.font = `600 ${footerSize}px "Cairo", sans-serif`;
     ctx.textAlign='center'; ctx.textBaseline='middle';
     // the line must read on a navy card as well as a white one
-    ctx.fillStyle = isDark(C('card')||C('bg1')||'#0a1a30') ? '#EFE3C6' : '#33425A';
+    ctx.fillStyle = inkOn(isDark(C('card')||C('bg1')||'#0a1a30') ? '#EFE3C6' : '#33425A');
     const t2 = tpl();
     ctx.fillText(S.profile.logoText||'الجمل ستور', cx, footerBaseY);
     ctx.restore();
