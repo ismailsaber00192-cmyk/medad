@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798177366';   // stamped at deploy time, shown in the UI
+const BUILD='1798177734';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -1152,7 +1152,13 @@ function renderTo(canvas, W, H, img){
       // the credit is the line most likely to grow (long collection, long narrator, or a typed
       // author): it shrinks to stay inside the frame instead of running past the border
       const creditTxt = '— '+S.attrib.trim();
-      const creditMaxW = area.w - area.w*0.055*2 - pad*0.40;
+      // the brand's corner owns a column: no credit line may run under the mark, so the credit's
+      // usable width stops at the mark's right edge (plus a gap)
+      const _markCol = wmGeom(area);
+      const _markSteal = Math.max(0, (_markCol.x1 + base*0.030) - (area.x + pad*0.35));
+      // the credit is centred, so the steal has to count twice for its LEFT edge to clear the mark
+      const _steal2 = Math.min(_markSteal*2, area.w*0.42);
+      const creditMaxW = area.w - area.w*0.055*2 - pad*0.40 - (S.wm ? _steal2 : 0);
       // ORDER OF OPERATIONS: size floor first, then wrap inside the inner frame, then shrink only
       // when the lines are exhausted (a single word wider than the frame). The frame edge is hard.
       const wrapCredit = (size)=>{
@@ -1194,6 +1200,8 @@ function renderTo(canvas, W, H, img){
       window.__L.creditLines = creditLines.length;
       if(creditLines.length === 1){
         window.__L.creditBox = {top:Math.round(ay - asFit*0.5), bot:Math.round(ay + asFit*0.5)};
+        { const w=ctx.measureText(creditLines[0]).width;
+          window.__L.creditLineBoxes=[{x0:Math.round(cx-w/2), x1:Math.round(cx+w/2), y0:Math.round(ay-asFit*0.62), y1:Math.round(ay+asFit*0.35)}]; }
         ctx.fillText(creditLines[0], cx, ay);
       } else {
         // anchor the block's LAST line just above the footer, so the block grows upward and its
@@ -1204,6 +1212,10 @@ function renderTo(canvas, W, H, img){
         const lastBase = footerTopY - gapFoot - asFit*0.35;
         const ayTop = lastBase - (n-1)*pitch;
         creditLines.forEach((ln,i)=>ctx.fillText(ln, cx, ayTop + pitch*i));
+        window.__L.creditLineBoxes = creditLines.map((ln,i)=>{
+          const w=ctx.measureText(ln).width;
+          return {x0:Math.round(cx-w/2), x1:Math.round(cx+w/2), y0:Math.round(ayTop+pitch*i-asFit*0.62), y1:Math.round(ayTop+pitch*i+asFit*0.35)};
+        });
         window.__L.creditBox = {top:Math.round(ayTop - asFit*0.62), bot:Math.round(lastBase + asFit*0.35)};
       }
       ctx.restore();
@@ -1275,6 +1287,8 @@ function renderTo(canvas, W, H, img){
     // the line must read on a navy card as well as a white one
     ctx.fillStyle = inkOn(isDark(C('card')||C('bg1')||'#0a1a30') ? '#EFE3C6' : '#33425A');
     const t2 = tpl();
+    { const _fw = ctx.measureText(S.profile.logoText||'الجمل ستور').width;
+      window.__L.footerBox = {x0:Math.round(cx-_fw/2), x1:Math.round(cx+_fw/2), y0:Math.round(footerBaseY-footerSize*0.62), y1:Math.round(footerBaseY+footerSize*0.35)}; }
     ctx.fillText(S.profile.logoText||'الجمل ستور', cx, footerBaseY);
     ctx.restore();
   }
