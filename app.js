@@ -576,7 +576,9 @@ function drawWatermark(ctx, area, pad){
   const cardBg = C('card') || C('bg1');
   const ink = isDark(cardBg) ? '#F3E3B8' : '#0B1A2E';
   const gold = '#C9A227';
-  const s = Math.min(area.w, area.h) * (v===1 ? 0.155 : 0.125);
+  // on a tall card the corner mark steps down so it never crowds the footer line
+  const tallCard = area.h > area.w*1.25;
+  const s = Math.min(area.w, area.h) * (v===1 ? 0.155 : 0.125) * (tallCard ? 0.82 : 1);
   const x = area.x + pad*0.42, yb = area.y + area.h - pad*0.42;
   const k = s/WM_VB[2];
   ctx.save();
@@ -665,9 +667,9 @@ function renderTo(canvas, W, H, img){
       if(r.size>maxSize) maxSize=r.size;
     });
     if(!maxSize) maxSize=size;
-    const padY = maxSize*0.14;                 // even padding above and below the ink
+    const padY = maxSize*(tall ? 0.10 : 0.14); // even padding above and below the ink
     const bandH = blkAsc + blkDesc + padY*2;   // the band is never smaller than this
-    const gap = Math.max(2, maxSize*0.07);     // air between two neighbouring bands
+    const gap = Math.max(2, maxSize*(tall ? 0.05 : 0.07));     // air between two neighbouring bands
     let h=0;
     out.forEach(r=>{ r.rowH = r.blank ? maxSize*0.4 : Math.max(r.size*S.leading, bandH+gap); h += r.rowH; });
     const fits = h <= availQH && out.every(r=> r.blank || r.inkW <= availW);
@@ -700,7 +702,9 @@ function renderTo(canvas, W, H, img){
   const attribOn = !!(S.attrib && S.attrib.trim() && !(S.info && S.info.type && S.info.type!=='none'));
   const attribH = attribOn ? Math.max(11, qSize*0.30)*2.6 : 0;
   const totalH = headerH + gapQ + badgeH + qH + attribH + footerH;
-  let y = area.y + (area.h - totalH)/2;
+  // the footer owns the bottom of the card: keep the block out of its band
+  const footerReserve = Math.max(footerH*0.80, base*0.038)*1.7 + base*0.03;
+  let y = area.y + (area.h - footerReserve - totalH)/2;
 
   // ---- avatar
   const cx = area.x + area.w/2;
@@ -887,12 +891,10 @@ function renderTo(canvas, W, H, img){
     ctx.font = `600 ${Math.max(footerH*0.80, base*0.038)}px "Cairo", sans-serif`;
     ctx.textAlign='center'; ctx.textBaseline='middle';
     // the line must read on a navy card as well as a white one
-    ctx.fillStyle = bestText(C('card')||C('bg1')||'#0a1a30', C('handle')||C('text')).color;
+    ctx.fillStyle = isDark(C('card')||C('bg1')||'#0a1a30') ? '#EFE3C6' : '#33425A';
     const t2 = tpl();
     const inset = (t2.orn==='frame'||t2.orn==='double') ? Math.min(area.w,area.h)*0.085 : pad*0.72;
-    // and it must clear the مِداد mark in the corner instead of sitting on it
-    const wmS = S.wm ? Math.min(area.w,area.h)*(S.wmV===1?0.155:0.125) : 0;
-    ctx.fillText(S.profile.logoText||'الجمل ستور', cx, area.y + area.h - Math.max(pad*0.72, inset) - wmS*0.86);
+    ctx.fillText(S.profile.logoText||'الجمل ستور', cx, area.y + area.h - Math.max(pad*0.72, inset) - base*0.022);
     ctx.restore();
   }
   drawWatermark(ctx, area, pad);
