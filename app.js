@@ -79,7 +79,7 @@ const HL_SHAPES = [
 
 /* ============================ state ============================ */
 const DEF = {
-  profile:{ name:'أحمد الجمل', handle:'@elgamlstore', verified:true, avatar:null, logo:true, logoText:'الجمل ستور' },
+  profile:{ name:'', handle:'', verified:false, avatar:null, logo:true, logoText:'الجمل ستور' },
   text:'الحياة مش انتظار العاصفة تعدّي،\nالحياة إنك تتعلم ترقص في المطر.',
   lines:[],            // overrides per logical line
   tpl:'white', preset:'classic', font:'aref',
@@ -168,7 +168,11 @@ function saveLocal(){
 function loadLocal(){
   try{
     const raw = localStorage.getItem('medad.state');
-    if(raw){ const o = JSON.parse(raw); S = Object.assign(JSON.parse(JSON.stringify(DEF)), o); S.hl = Object.assign({}, DEF.hl, o.hl||{}); S.col = Object.assign({}, DEF.col, o.col||{}); S.profile = Object.assign({}, DEF.profile, o.profile||{}); }
+    if(raw){ const o = JSON.parse(raw); S = Object.assign(JSON.parse(JSON.stringify(DEF)), o);
+      // the staging page must never open as the store owner's verified post
+      if(S.profile && ((S.profile.name||'').trim()==='أحمد الجمل' || (S.profile.handle||'').trim()==='@elgamlstore')){
+        S.profile.name=''; S.profile.handle=''; S.profile.verified=false;
+      } S.hl = Object.assign({}, DEF.hl, o.hl||{}); S.col = Object.assign({}, DEF.col, o.col||{}); S.profile = Object.assign({}, DEF.profile, o.profile||{}); }
   }catch(e){}
 }
 
@@ -731,18 +735,20 @@ function renderTo(canvas, W, H, img){
   }
   // ---- name + tick
   if(S.showName){
-    const nm = (S.profile.name||'').trim();
+    const nmRaw = (S.profile.name||'').trim();
+    const nm = nmRaw || 'اسمك';
+    const nameIsHint = !nmRaw;
     ctx.save();
     ctx.font = `700 ${nameSize}px "Cairo", sans-serif`;
     ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillStyle = C('name');
+    ctx.fillStyle = C('name'); ctx.globalAlpha = nameIsHint ? 0.45 : 1;
     const tw = ctx.measureText(nm).width;
     const tickS = nameSize*0.68;
-    const totalW = tw + (S.profile.verified? tickS*1.35 : 0);
+    const totalW = tw + ((S.profile.verified && !nameIsHint)? tickS*1.35 : 0);
     const startX = cx - totalW/2;
     ctx.textAlign='right';
     ctx.fillText(nm, startX + tw, y + nameSize*0.62);
-    if(S.profile.verified) tick(ctx, startX + tw + tickS*0.30, y + nameSize*0.62 - tickS/2, tickS);
+    if(S.profile.verified && !nameIsHint) tick(ctx, startX + tw + tickS*0.30, y + nameSize*0.62 - tickS/2, tickS);
     ctx.restore();
     y += nameSize*1.25;
   }
@@ -752,7 +758,10 @@ function renderTo(canvas, W, H, img){
     ctx.font = `500 ${handleSize}px "Cairo", sans-serif`;
     ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle = C('handle');
     ctx.direction='ltr';
-    ctx.fillText(S.profile.handle||'', cx, y + gapB*0.2 + handleSize*0.6);
+    const hd = (S.profile.handle||'').trim();
+    ctx.globalAlpha = hd ? 1 : 0.45;
+    ctx.fillText(hd || '@حسابك', cx, y + gapB*0.2 + handleSize*0.6);
+    ctx.globalAlpha = 1;
     ctx.direction='rtl';
     ctx.restore();
     y += gapB + handleSize*1.3;
@@ -1621,7 +1630,7 @@ function syncUI(){
   document.querySelectorAll('#scope .chip').forEach((b,i)=>b.setAttribute('aria-pressed', ['design','card'][i]===S.scope?'true':'false'));
   $('text').value=S.text;
   $('name').value=S.profile.name; $('handle').value=S.profile.handle;
-  $('verified').setAttribute('aria-pressed', S.profile.verified?'true':'false');
+  const vb=$('verified'); if(vb) vb.setAttribute('aria-pressed', S.profile.verified?'true':'false');
   document.querySelectorAll('#kinds .chip').forEach((b,i)=>b.setAttribute('aria-pressed', KINDS[i].id===S.kind?'true':'false'));
   $('attrib').value=S.attrib||'';
   if($('profs')){ buildProfs();
@@ -1731,7 +1740,7 @@ function init(){
       S.kind=k.id; pushHistory(); syncUI(); render();
       if(k.id==='ayah' && !isQuranText(S.text)) toast('علامة «آية قرآنية» بتظهر بس على آية من بنك القرآن');
     }; $('kinds').appendChild(b); });
-  $('verified').onclick=()=>{ S.profile.verified=!S.profile.verified; pushHistory(); syncUI(); render(); };
+  if($('verified')) $('verified').onclick=()=>toast('علامة التوثيق مش خيار — دي علامة الجمل ستور بس');
   $('hlOn').onclick=()=>{ S.hl.on=!S.hl.on; pushHistory(); syncUI(); render(); };
   $('hlColor').oninput=e=>{ S.hl.color=e.target.value; schedule(); saveLocal(); };
   $('scale').oninput=e=>{ S.scale=+e.target.value; $('scaleNote').textContent=arNum(S.scale)+'٪'; schedule(); };
