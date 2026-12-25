@@ -596,7 +596,9 @@ function drawHighlight(ctx, box, size, baseline, color, shape, alpha, onLight){
     rr(ctx, box.x0-h*0.1, baseline+h*0.14, w+h*0.2, h*0.15, h*0.075); ctx.fill();
   } else if(shape==='circle'){
     ctx.strokeStyle=color; ctx.lineWidth=h*0.06;
-    ctx.beginPath(); ctx.ellipse(cxm, baseline-h*0.30, w/2+h*0.30, h*0.60, -0.02, 0, 7); ctx.stroke();
+    // the oval shrinks to the card's content box, so a long line never pushes it past the edge
+    const rx = Math.min(w/2+h*0.30, (box.maxRx!=null ? box.maxRx : 1e9) - h*0.06);
+    ctx.beginPath(); ctx.ellipse(cxm, baseline-h*0.30, Math.max(h*0.4, rx), h*0.60, -0.02, 0, 7); ctx.stroke();
   }
   ctx.restore();
 }
@@ -759,7 +761,6 @@ function renderTo(canvas, W, H, img){
   // two states only: the whole quote in the band, or the whole quote plain and bigger
   if(bandOn && res.q < qIdeal*0.62){ bandOn = false; const plain = fitQuote(); if(plain.q > res.q) res = plain; }
   let qSize = res.q, rows = res.lay.rows, qH = res.lay.h, meta = res.lay;
-  try{window.__PRE={qSize,qH,availQH,topMin,bottomLimit,headerH,gapQ,attribReserve,badgeH0,padY:meta.padY,bandOn};}catch(e){}
 
   const KB = KINDS.find(k=>k.id===S.kind) || KINDS[0];
   // one label only: when the credit line already carries the item's label, no badge
@@ -915,12 +916,23 @@ function renderTo(canvas, W, H, img){
   });
   if(bandOn && geo.length){
     const padX = meta.padY*0.60;
-    const bx0 = Math.min(...geo.map(g=>g.x0)) - padX;
-    const bx1 = Math.max(...geo.map(g=>g.x1)) + padX;
+    // every decoration stays inside the card's content box with a margin
+    const clipIn = framed ? base*0.055 : base*0.022;
+    const cx0 = area.x + clipIn, cx1 = area.x + area.w - clipIn;
+    let bx0 = Math.min(...geo.map(g=>g.x0)) - padX;
+    let bx1 = Math.max(...geo.map(g=>g.x1)) + padX;
+    if(bx0 < cx0){ bx1 += (cx0-bx0); bx0 = cx0; }
+    if(bx1 > cx1){ bx0 -= (bx1-cx1); bx1 = cx1; }
+    bx0 = Math.max(bx0, cx0); bx1 = Math.min(bx1, cx1);
     const by0 = geo[0].baseline - meta.blkAsc - meta.padY;
     const by1 = geo[geo.length-1].baseline + meta.blkDesc + meta.padY;
-    drawHighlight(ctx, {x0:bx0, x1:bx1, y0:by0, y1:by1}, qSize, geo[geo.length-1].baseline, hlColor(),
+    const bcx = (bx0+bx1)/2;
+    const maxRx = Math.max(qSize*0.5, Math.min(bcx-cx0, cx1-bcx));
+    ctx.save();
+    rr(ctx, cx0, area.y+clipIn*0.5, cx1-cx0, area.h-clipIn, base*0.02); ctx.clip();
+    drawHighlight(ctx, {x0:bx0, x1:bx1, y0:by0, y1:by1, maxRx}, qSize, geo[geo.length-1].baseline, hlColor(),
       S.hl.shape||'swipe', (S.hl.alpha==null?0.55:S.hl.alpha), !isDark(C('card')||'#0a1a30'));
+    ctx.restore();
   }
   const hlInk = bandOn ? bestText(hlEffective(), textColor).color : null;
   geo.forEach(g=>{
