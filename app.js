@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798167835';   // stamped at deploy time, shown in the UI
+const BUILD='1798168295';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -679,7 +679,7 @@ function renderTo(canvas, W, H, img){
   const frameIn = Math.min(W,H)*0.055 + Math.max(6, base*0.014);   // inner frame line + clear air, on every template
   // the frame line is inset by a fraction of the card's own HEIGHT at the bottom, so the
   // footer clears it on tall cards too (a story's inner line is far higher than a square's)
-  const footerInset = Math.max(pad*0.72, area.h*0.055 + footerSize*0.30);
+  const footerInset = Math.max(pad*0.72, area.h*0.055 + footerSize*0.50);   // +20% more air: the gap has to read at half size too
   const footerBaseY = area.y + area.h - footerInset - base*0.022;
   const footerTopY = footerBaseY - footerSize*0.62;
   const topMin = area.y + frameIn + Math.max(gapA*0.85, pad*0.30);
