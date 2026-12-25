@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798166572';   // stamped at deploy time, shown in the UI
+const BUILD='1798166683';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -390,7 +390,7 @@ function drawOrnaments(ctx,x,y,w,h){
     ctx.beginPath(); ctx.arc(x+w*0.5,y+h*0.075,w*0.006,0,7); ctx.fillStyle=a; ctx.fill();
   } else if(o==='crescent'){
     ctx.globalAlpha=.5; ctx.strokeStyle=a; ctx.lineWidth=Math.max(1.6,w*0.0026);
-    const cx=x+w*0.5, cy=y+h*0.085, r=w*0.028;
+    const cx=x+w*0.84, cy=y+h*0.075, r=Math.min(w,h)*0.030;   // top corner: clear of the centred avatar
     ctx.beginPath(); ctx.arc(cx,cy,r,0.6,Math.PI*2-0.6); ctx.stroke();
     ctx.beginPath(); ctx.arc(cx+r*0.35,cy-r*0.1,r*0.8,Math.PI*0.9,Math.PI*2.1,true); ctx.stroke();
     ctx.globalAlpha=.85; ctx.beginPath(); ctx.arc(cx+r*1.9,cy-r*0.3,r*0.16,0,7); ctx.fillStyle=a; ctx.fill();
@@ -957,7 +957,10 @@ function renderTo(canvas, W, H, img){
   // ---- identity row (row layout): the disc beside the name over the handle, under the quote
   let rowTopY = null;
   if(lay==='row'){
-    rowTopY = blockTop + gapQ + badgeH + qH + bandPadH + gapQ*0.55;
+    // the identity row clears the highlight band itself, not just the row boxes:
+    // on a short or tall aspect the band hangs below the last baseline
+    const bandBottom = bandOn ? (ry + meta.blkDesc + meta.padY*1.6) : (ry + meta.blkDesc*0.5);
+    rowTopY = Math.max(blockTop + gapQ + badgeH + qH + bandPadH + gapQ*0.55, bandBottom + gapQ*0.45);
     ctx.save();
     ctx.font = `700 ${nameSize}px "Cairo", sans-serif`;
     const hasTick0 = !!(S.profile.verified && !nameIsHint0);
