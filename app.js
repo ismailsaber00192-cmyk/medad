@@ -1772,6 +1772,8 @@ function syncUI(){
   const sm=$('simple'); if(sm) sm.setAttribute('aria-pressed', document.body.classList.contains('simple')?'true':'false');
   buildProjects();
   document.querySelectorAll('#sizes .chip').forEach((b,i)=>b.setAttribute('aria-pressed', SIZES[i].id===S.size?'true':'false'));
+  if($('tplCount')) $('tplCount').textContent = arNum(TEMPLATES.length) + ' قالب';
+  if($('presetCount')) $('presetCount').textContent = arNum(PRESETS.length) + ' بريست';
   document.querySelectorAll('#shapes .chip').forEach((b,i)=>b.setAttribute('aria-pressed', HL_SHAPES[i].id===S.hl.shape?'true':'false'));
   document.querySelectorAll('#align .chip').forEach((b,i)=>b.setAttribute('aria-pressed', ['center','right','left'][i]===S.align?'true':'false'));
   document.querySelectorAll('#scope .chip').forEach((b,i)=>b.setAttribute('aria-pressed', ['design','card'][i]===S.scope?'true':'false'));

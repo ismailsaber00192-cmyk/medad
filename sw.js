@@ -1,4 +1,4 @@
-const V='1798164358';
+const V='1798164404';
 const C='medad-'+V;
 self.addEventListener('install',e=>{ self.skipWaiting(); });
 self.addEventListener('activate',e=>{ e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.indexOf('medad-')===0&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())); });
