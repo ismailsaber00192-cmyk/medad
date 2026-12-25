@@ -1,5 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
+const BUILD='1798164510';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -1191,7 +1192,7 @@ async function exportAll(){
 /* ============================ library ============================ */
 let qCat='الكل', qFavOnly=false, qTerm='';
 async function loadBank(){
-  try{ const r=await fetch('bank.json'); BANK=await r.json(); }catch(e){ BANK=[]; }
+  try{ const r=await fetch('bank.json?v='+BUILD); BANK=await r.json(); }catch(e){ try{ const r2=await fetch('bank.json'); BANK=await r2.json(); }catch(e2){ BANK=[]; } }
   BANK = BANK.concat(CUSTOM);
   buildQuranIndex();
   refreshLib();
@@ -1772,6 +1773,7 @@ function syncUI(){
   const sm=$('simple'); if(sm) sm.setAttribute('aria-pressed', document.body.classList.contains('simple')?'true':'false');
   buildProjects();
   document.querySelectorAll('#sizes .chip').forEach((b,i)=>b.setAttribute('aria-pressed', SIZES[i].id===S.size?'true':'false'));
+  if($('buildStamp')) $('buildStamp').textContent = (BUILD && BUILD.indexOf('__')!==0 ? 'إصدار ' + BUILD : '');
   if($('tplCount')) $('tplCount').textContent = arNum(TEMPLATES.length) + ' قالب';
   if($('presetCount')) $('presetCount').textContent = arNum(PRESETS.length) + ' بريست';
   document.querySelectorAll('#shapes .chip').forEach((b,i)=>b.setAttribute('aria-pressed', HL_SHAPES[i].id===S.hl.shape?'true':'false'));
