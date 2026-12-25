@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798175808';   // stamped at deploy time, shown in the UI
+const BUILD='1798176162';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -753,10 +753,17 @@ function renderTo(canvas, W, H, img){
   const creditMaxW0 = area.w - area.w*0.055*2 - pad*0.40;
   let creditLinesNeeded = 0;
   if(attribOn0){
+    // same greedy wrap the drawing uses, so the reserved zone matches the real line count
     ctx.save(); ctx.font = `500 ${creditMin}px "Cairo", sans-serif`;
-    const cw0 = ctx.measureText(creditTxt0).width;
+    let cur=''; const ws=creditTxt0.split(' '); let n=0;
+    for(const w of ws){
+      const t=cur? cur+' '+w : w;
+      if(!cur || ctx.measureText(t).width<=creditMaxW0) cur=t;
+      else { n++; cur=w; }
+    }
+    if(cur) n++;
     ctx.restore();
-    creditLinesNeeded = cw0<=creditMaxW0 ? 1 : Math.min(3, Math.ceil(cw0/creditMaxW0));
+    creditLinesNeeded = Math.max(1, Math.min(6, n));
   }
   const zoneExtra = creditLinesNeeded>1 ? (creditLinesNeeded-1)*creditMin*1.30 : 0;
   const footerZoneTop = markTop - zoneGap - zoneExtra;
@@ -1144,45 +1151,39 @@ function renderTo(canvas, W, H, img){
       // the credit is the line most likely to grow (long collection, long narrator, or a typed
       // author): it shrinks to stay inside the frame instead of running past the border
       const creditTxt = '— '+S.attrib.trim();
-      let asFit = Math.max(as, creditMin);
       const creditMaxW = area.w - area.w*0.055*2 - pad*0.40;
-      ctx.font = `500 ${asFit}px "Cairo", sans-serif`;
-      let g2 = 0;
-      while(ctx.measureText(creditTxt).width > creditMaxW && asFit > creditMin && g2++ < 40){
-        asFit *= 0.94; ctx.font = `500 ${asFit}px "Cairo", sans-serif`;
-      }
-      // last resort: if it still does not fit at the floor, wrap to two lines. Never outside the
-      // card, never truncated — an attribution may get smaller or longer, not disappear.
-      let creditLines = [creditTxt];
-      if(ctx.measureText(creditTxt).width > creditMaxW){
-        const parts = creditTxt.split(' · ');
-        let a, b;
-        if(parts.length > 1){ a = parts[0]; b = parts.slice(1).join(' · '); }
-        else {
-          const words = creditTxt.split(' ');
-          let best = 1, bestDiff = 1e9;
-          for(let i=1;i<words.length;i++){
-            const w1 = ctx.measureText(words.slice(0,i).join(' ')).width;
-            const d = Math.abs(w1 - creditMaxW/2);
-            if(d < bestDiff){ bestDiff = d; best = i; }
-          }
-          a = words.slice(0,best).join(' '); b = words.slice(best).join(' ');
+      // ORDER OF OPERATIONS: size floor first, then wrap inside the inner frame, then shrink only
+      // when the lines are exhausted (a single word wider than the frame). The frame edge is hard.
+      const wrapCredit = (size)=>{
+        ctx.font = `500 ${size}px "Cairo", sans-serif`;
+        const words = creditTxt.split(' ');
+        const lines = []; let cur = '';
+        for(const w of words){
+          const t = cur ? cur+' '+w : w;
+          if(!cur || ctx.measureText(t).width <= creditMaxW) cur = t;
+          else { lines.push(cur); cur = w; }
         }
-        let g3 = 0;
-        while((ctx.measureText(a).width > creditMaxW || ctx.measureText(b).width > creditMaxW) && asFit > creditMin && g3++ < 30){
-          asFit *= 0.94; ctx.font = `500 ${asFit}px "Cairo", sans-serif`;
-        }
-        // still too wide at the floor: a third line is better than a smaller source line
-        if(ctx.measureText(b).width > creditMaxW){
-          const w2 = b.split(' ');
-          let best2 = 1, bd = 1e9;
-          for(let i=1;i<w2.length;i++){
-            const ww = ctx.measureText(w2.slice(0,i).join(' ')).width;
-            const d = Math.abs(ww - creditMaxW/2);
-            if(d < bd){ bd = d; best2 = i; }
-          }
-          creditLines = [a, w2.slice(0,best2).join(' '), w2.slice(best2).join(' ')];
-        } else creditLines = [a,b];
+        if(cur) lines.push(cur);
+        return lines;
+      };
+      let asFit = Math.max(as, creditMin);
+      let creditLines = wrapCredit(asFit);
+      // wrap may need a couple of steps: if a line still overflows (a very long word), shrink, but
+      // only down to a hard minimum — never paint outside the frame
+      let g3 = 0;
+      const hardMin = Math.max(10, creditMin*0.55);
+      // the credit block also has to FIT VERTICALLY between the band and the footer: when the
+      // wrapped lines run out of room, the size gives way (the frame and the footer never do)
+      const creditRoom = Math.max(0, footerTopY - (bandBot!=null? bandBot : footerZoneTop) - creditMin*0.35);
+      const fitsBoth = (size, lines)=>{
+        const lead = size*0.62*2;
+        const blockH = (lines.length-1)*lead + size;
+        const tooWide = lines.some(l=>{ ctx.font = `500 ${size}px "Cairo", sans-serif`; return ctx.measureText(l).width > creditMaxW; });
+        return !tooWide && blockH <= creditRoom;
+      };
+      while(!fitsBoth(asFit, creditLines) && asFit > hardMin && g3++ < 40){
+        asFit *= 0.94;
+        creditLines = wrapCredit(asFit);
       }
       ctx.textAlign='center'; ctx.textBaseline='middle';
       ctx.globalAlpha=1; ctx.fillStyle=bestText(C('card')||'#0a1a30', C('handle')).color;
@@ -1190,12 +1191,14 @@ function renderTo(canvas, W, H, img){
       window.__L.creditFit = Math.round(asFit); window.__L.creditW = Math.round(Math.max(...creditLines.map(l=>ctx.measureText(l).width)));
       window.__L.creditLines = creditLines.length;
       if(creditLines.length === 1){
+        window.__L.creditBox = {top:Math.round(ay - asFit*0.5), bot:Math.round(ay + asFit*0.5)};
         ctx.fillText(creditLines[0], cx, ay);
       } else {
         const lead = asFit*0.62;
         const n = creditLines.length;
         const ayTop = Math.min(ay - lead*((n-1)), footerTopY - asFit*1.05 - lead*(n-1));
         creditLines.forEach((ln,i)=>ctx.fillText(ln, cx, ayTop + lead*2*i));
+        window.__L.creditBox = {top:Math.round(ayTop - asFit*0.5), bot:Math.round(ayTop + lead*2*(creditLines.length-1) + asFit*0.5)};
       }
       ctx.restore();
     }
