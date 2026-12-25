@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798170022';   // stamped at deploy time, shown in the UI
+const BUILD='1798170328';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -700,7 +700,9 @@ function renderTo(canvas, W, H, img){
   const topMin = frameTopY + edgeGap;
   const footerBaseY = innerBottomY - edgeGap - footerSize*0.45;
   const footerTopY = footerBaseY - footerSize*0.62;
-  window.__L = {topMin:Math.round(topMin), frameTopY:Math.round(frameTopY), edgeGap:Math.round(edgeGap), innerBottomY:Math.round(innerBottomY), footerBaseY:Math.round(footerBaseY), footerSize:Math.round(footerSize), avD:Math.round(avD)};
+  { const _wm = wmGeom(area);
+  window.__L = {topMin:Math.round(topMin), frameTopY:Math.round(frameTopY), edgeGap:Math.round(edgeGap), innerBottomY:Math.round(innerBottomY), footerBaseY:Math.round(footerBaseY), footerSize:Math.round(footerSize), avD:Math.round(avD),
+    markBox:{x0:Math.round(_wm.x0),y0:Math.round(_wm.y0),x1:Math.round(_wm.x1),y1:Math.round(_wm.y1)}}; }
 
   const stackH = avD + gapA + (S.showName?nameSize*1.25:0) + (S.showHandle?gapB+handleSize*1.3:0);
   const rowBlockH = Math.max(avD, nameSize*1.25 + (S.showHandle?gapB+handleSize*1.3:0));
@@ -719,7 +721,12 @@ function renderTo(canvas, W, H, img){
   const wmG0 = wmGeom(area);
   const markTop = wmG0.y0 - wmG0.edgeGap;
   const bottomLimit = footerTopY - Math.max(base*0.02, gapQ*0.30);
-  const availQH = Math.max(base*0.10, bottomLimit - attribReserve - badgeH0 - topMin - headerH - idRowH - gapQ);
+  // on a short card the band, the credit and the footer have very little room: reserve the
+  // band→credit gap up front so the quote shrinks instead of the stack closing up
+  const shortCard = area.h < area.w*0.85;
+  const stackReserve = shortCard ? Math.max(base*0.035, footerSize*0.90) : 0;
+  const availQH = Math.max(base*0.10, bottomLimit - attribReserve - badgeTopReserve() - stackReserve - topMin - headerH - idRowH - gapQ);
+  function badgeTopReserve(){ return badgeH0; }
 
   // ---- quote layout (auto-fit)
   const logical = S.text.split('\n').map((tx,i)=>{
@@ -743,12 +750,26 @@ function renderTo(canvas, W, H, img){
   }
 
   let bandOn = !!S.hl.on;
+  let QW = availW;   // the quote's own column width; narrowed when the block would reach the mark
   const buildRows = (size)=>{
     const out = [];
     logical.forEach((l,li)=>{
       if(!l.text.trim()){ out.push({text:'', size, weight:0, li, blank:true}); return; }
       const w = l.weight || (700);
-      const parts = wrapLogical(ctx, l.text, availW/(l.scale||1), size*(l.scale||1), f.css, w);
+      let parts = wrapLogical(ctx, l.text, QW/(l.scale||1), size*(l.scale||1), f.css, w);
+      // a single unbroken run (a pasted sentence with no spaces) can still be wider than the
+      // column: break it by characters rather than let it run off the card
+      const lim = QW/(l.scale||1);
+      if(parts.length===1 && measureRow(ctx,{text:parts[0], size:size*(l.scale||1), weight:w}).w > lim){
+        const chars=[...parts[0]]; let cur=''; const cut=[];
+        for(const ch of chars){
+          const t2=cur+ch;
+          if(cur && measureRow(ctx,{text:t2, size:size*(l.scale||1), weight:w}).w > lim){ cut.push(cur); cur=ch; }
+          else cur=t2;
+        }
+        if(cur) cut.push(cur);
+        parts = cut;
+      }
       parts.forEach(p=>out.push({text:p, size:size*(l.scale||1), weight:w, li, align:l.align}));
     });
     // one uniform band box for the whole block: the tallest ink ascent and the
@@ -785,9 +806,9 @@ function renderTo(canvas, W, H, img){
       const lay = buildRows(q);
       if(lay.fits){ best = {q, lay}; break; }
       q *= 0.95;
-      if(q < base*0.03) break;
+      if(q < base*0.012) break;
     }
-    if(!best) best = {q:base*0.03, lay:buildRows(base*0.03)};
+    if(!best) best = {q:base*0.012, lay:buildRows(base*0.012)};
     for(let g=0; g<90; g++){
       const next = best.q*1.03;
       if(next > qCap) break;
@@ -798,6 +819,16 @@ function renderTo(canvas, W, H, img){
     return best;
   };
   let res = fitQuote();
+  // by construction: if the block can reach the brand's corner, the quote's column is narrowed by
+  // the mark's width, so the text wraps AROUND the mark and no line can be drawn into its box
+  {
+    const blockBottom0 = (topMin + bottomLimit + res.lay.h + (bandOn ? res.lay.padY*2 : 0))/2;
+    if(bandOn && blockBottom0 > markTop){
+      const reserve = (wmG0.x1 + Math.max(base*0.02, qIdeal*0.12)) - (area.x + pad);
+      const narrow = availW - Math.max(0, reserve);
+      if(narrow > availW*0.42){ QW = narrow; res = fitQuote(); }
+    }
+  }
   // two states only: the whole quote in the band, or the whole quote plain and bigger
   // the highlight stays on when the user turned it on: the fit already reserves its padding
   if(bandOn && !res.lay.fits){ bandOn = false; }
@@ -994,6 +1025,11 @@ function renderTo(canvas, W, H, img){
     window.__L.markBox = {x0:Math.round(wmG.x0),y0:Math.round(wmG.y0),x1:Math.round(wmG.x1),y1:Math.round(wmG.y1)};
   }
   const hlInk = bandOn ? bestText(hlEffective(), textColor).color : null;
+  ctx.save();
+  ctx.beginPath();
+  rr(ctx, area.x+pad*0.35, topMin - base*0.02, area.w-pad*0.70, (innerBottomY - topMin) + base*0.02, base*0.02);
+  { const _m = wmGeom(area); ctx.rect(_m.x0, _m.y0, _m.x1-_m.x0, _m.y1-_m.y0); }
+  ctx.clip('evenodd');
   geo.forEach(g=>{
     const r = g.r;
     ctx.save();
@@ -1006,6 +1042,7 @@ function renderTo(canvas, W, H, img){
     ctx.fillText(r.text, g.ax, g.baseline);
     ctx.restore();
   });
+  ctx.restore();
 
   // ---- identity row (row layout): the disc beside the name over the handle, under the quote
   let rowTopY = null;
@@ -1053,15 +1090,21 @@ function renderTo(canvas, W, H, img){
   if(S.attrib && S.attrib.trim() && !(S.info && S.info.type && S.info.type!=='none')){
     const as = attribSize;
     // the credit sits a clear line above the store footer, never on it
-    const ayMax = footerTopY - Math.max(base*0.030, as*0.45) - as*0.55;
+    // the credit keeps a real gap above the footer: on a 630-tall card the old reserve left ~13px
+    const ayMax = footerTopY - Math.max(base*0.050, as*0.85) - as*0.55;
     const ayBase = (lay==='row' && rowTopY!=null) ? (rowTopY + rowBlockH + gapQ*0.55 + as*0.62)
                                                   : (ry + (bandOn ? meta.padY*1.15 : 0) + as*1.65);
-    const ay = Math.min(ayBase, ayMax);
+    // the credit sits a clear line below the band AND a clear line above the footer: push it
+    // down to the band's gap when the block is short, then clamp it above the footer
+    const bandBotC = (bandOn && bandBot!=null) ? bandBot : null;
+    const ayFloor = bandBotC!=null ? (bandBotC + as*1.15) : ayBase;
+    const ay = Math.max(Math.min(ayBase, ayMax), Math.min(ayFloor, ayMax));
     if(ay + as*0.7 < footerTopY){
       ctx.save();
       ctx.font = `500 ${as}px "Cairo", sans-serif`;
       ctx.textAlign='center'; ctx.textBaseline='middle';
       ctx.globalAlpha=1; ctx.fillStyle=bestText(C('card')||'#0a1a30', C('handle')).color;
+      window.__L.creditY = Math.round(ay); window.__L.creditSize = Math.round(as);
       ctx.fillText('— '+S.attrib.trim(), cx, ay);
       ctx.restore();
     }
