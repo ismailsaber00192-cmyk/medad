@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798170764';   // stamped at deploy time, shown in the UI
+const BUILD='1798171247';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -1094,11 +1094,21 @@ function renderTo(canvas, W, H, img){
     const ay = Math.max(Math.min(ayBase, ayMax), Math.min(ayFloor, ayMax));
     if(ay + as*0.7 < footerTopY){
       ctx.save();
-      ctx.font = `500 ${as}px "Cairo", sans-serif`;
+      // the credit is the line most likely to grow (long collection, long narrator, or a typed
+      // author): it shrinks to stay inside the frame instead of running past the border
+      const creditTxt = '— '+S.attrib.trim();
+      let asFit = as;
+      const creditMaxW = area.w - area.w*0.055*2 - pad*0.40;
+      ctx.font = `500 ${asFit}px "Cairo", sans-serif`;
+      let g2 = 0;
+      while(ctx.measureText(creditTxt).width > creditMaxW && asFit > base*0.018 && g2++ < 40){
+        asFit *= 0.94; ctx.font = `500 ${asFit}px "Cairo", sans-serif`;
+      }
       ctx.textAlign='center'; ctx.textBaseline='middle';
       ctx.globalAlpha=1; ctx.fillStyle=bestText(C('card')||'#0a1a30', C('handle')).color;
       window.__L.creditY = Math.round(ay); window.__L.creditSize = Math.round(as);
-      ctx.fillText('— '+S.attrib.trim(), cx, ay);
+      window.__L.creditFit = Math.round(asFit); window.__L.creditW = Math.round(ctx.measureText(creditTxt).width);
+      ctx.fillText(creditTxt, cx, ay);
       ctx.restore();
     }
   }
