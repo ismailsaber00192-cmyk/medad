@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798164653';   // stamped at deploy time, shown in the UI
+const BUILD='1798166318';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -671,7 +671,7 @@ function renderTo(canvas, W, H, img){
   // everything is placed inside the card's own frame: the header clears the inner
   // frame line, the store footer owns the bottom band, the credit sits above it
   const framed = (t.orn==='frame' || t.orn==='double');
-  const frameIn = base*0.055 + Math.max(6, base*0.014);   // inner frame line + clear air, on every template
+  const frameIn = Math.min(W,H)*0.055 + Math.max(6, base*0.014);   // inner frame line + clear air, on every template
   const footerInset = Math.max(pad*0.72, base*0.062);
   const footerBaseY = area.y + area.h - footerInset - base*0.022;
   const footerTopY = footerBaseY - footerSize*0.62;
@@ -800,13 +800,14 @@ function renderTo(canvas, W, H, img){
 
   if(lay==='side' || lay==='corner'){
     // header row: the disc on the right, the name over the handle beside it
-    const avCy = y + headerH/2;
+    const avCy = y + avD/2;   // pinned to the card's top line, same as the stacked header
     const avCx = area.x + area.w - pad - avD/2;
     if(S.showAvatar) circleAvatar(ctx, avCx, avCy, avD, markImg, markContain);
     const rightX = S.showAvatar ? avCx - avD/2 - gapA*0.9 : area.x + area.w - pad;
     const tickS = nameSize*0.68;
     let ny = avCy;
     if(S.showName && S.showHandle) ny = avCy - nameSize*0.46;
+    if(!S.showName && S.showHandle) ny = avCy;
     ctx.save(); ctx.textAlign='right'; ctx.textBaseline='middle'; ctx.direction='rtl';
     if(S.showName){
       ctx.font = `700 ${nameSize}px "Cairo", sans-serif`;
