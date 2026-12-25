@@ -1623,10 +1623,22 @@ function syncUI(){
 }
 
 let activeTab='design';
+function seedQuoteOfDay(){
+  // a cold visitor lands on today's quote, credited where a credit is known
+  if(!BANK.length) return false;
+  const q=quoteOfDay(); if(!q) return false;
+  const known=findBankItem(q.t);
+  S.text=q.t; S.lines=[];
+  S.attrib=(known&&known.a)||q.a||q.s||'';
+  const k=kindForItem({t:q.t,c:q.c}); if(k) S.kind=k;
+  if(S.kind!=='store') S.info={type:'none',a:'',b:''};
+  return true;
+}
 function init(){
+  let cold=true; try{ cold = !localStorage.getItem('medad.state'); }catch(e){}
   loadLocal();
   try{ if(localStorage.getItem('medad.simple')==='1') document.body.classList.add('simple'); }catch(e){}
-  fetch('fonts.json').then(r=>r.json()).then(m=>{ FONT_MANIFEST=m; return Promise.all([loadFont(S.font),loadFont('cairo'),loadFont('hafs')]); }).then(()=>{ if(BANK.length) normaliseState(); render(); }).catch(()=>{ render(); });
+  fetch('fonts.json').then(r=>r.json()).then(m=>{ FONT_MANIFEST=m; return Promise.all([loadFont(S.font),loadFont('cairo'),loadFont('hafs')]); }).then(()=>{ if(BANK.length) normaliseState(); if(cold) seedQuoteOfDay(); render(); }).catch(()=>{ render(); });
 
   document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ activeTab=b.dataset.tab; syncUI(); if(activeTab==='library') refreshLib(); });
 
