@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798174586';   // stamped at deploy time, shown in the UI
+const BUILD='1798174773';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -1034,6 +1034,8 @@ function renderTo(canvas, W, H, img){
     window.__L.markBox = {x0:Math.round(wmG.x0),y0:Math.round(wmG.y0),x1:Math.round(wmG.x1),y1:Math.round(wmG.y1)};
   }
   const hlInk = bandOn ? bestText(hlEffective(), textColor).color : null;
+  if(bandOn) window.__L = Object.assign(window.__L||{}, {hlInk:hlInk, hlSurface:hlEffective(),
+    hlRatio: bandOn ? +contrastRatio(hlInk, hlEffective()).toFixed(2) : null});
   ctx.save();
   ctx.beginPath();
   rr(ctx, area.x+pad*0.35, topMin - base*0.02, area.w-pad*0.70, (innerBottomY - topMin) + base*0.02, base*0.02);
