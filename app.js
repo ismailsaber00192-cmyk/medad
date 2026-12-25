@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798171247';   // stamped at deploy time, shown in the UI
+const BUILD='1798171562';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -1104,11 +1104,42 @@ function renderTo(canvas, W, H, img){
       while(ctx.measureText(creditTxt).width > creditMaxW && asFit > base*0.018 && g2++ < 40){
         asFit *= 0.94; ctx.font = `500 ${asFit}px "Cairo", sans-serif`;
       }
+      // last resort: if it still does not fit at the floor, wrap to two lines. Never outside the
+      // card, never truncated — an attribution may get smaller or longer, not disappear.
+      let creditLines = [creditTxt];
+      if(ctx.measureText(creditTxt).width > creditMaxW){
+        const parts = creditTxt.split(' · ');
+        let a, b;
+        if(parts.length > 1){ a = parts[0]; b = parts.slice(1).join(' · '); }
+        else {
+          const words = creditTxt.split(' ');
+          let best = 1, bestDiff = 1e9;
+          for(let i=1;i<words.length;i++){
+            const w1 = ctx.measureText(words.slice(0,i).join(' ')).width;
+            const d = Math.abs(w1 - creditMaxW/2);
+            if(d < bestDiff){ bestDiff = d; best = i; }
+          }
+          a = words.slice(0,best).join(' '); b = words.slice(best).join(' ');
+        }
+        let g3 = 0;
+        while((ctx.measureText(a).width > creditMaxW || ctx.measureText(b).width > creditMaxW) && asFit > base*0.014 && g3++ < 30){
+          asFit *= 0.94; ctx.font = `500 ${asFit}px "Cairo", sans-serif`;
+        }
+        creditLines = [a,b];
+      }
       ctx.textAlign='center'; ctx.textBaseline='middle';
       ctx.globalAlpha=1; ctx.fillStyle=bestText(C('card')||'#0a1a30', C('handle')).color;
       window.__L.creditY = Math.round(ay); window.__L.creditSize = Math.round(as);
-      window.__L.creditFit = Math.round(asFit); window.__L.creditW = Math.round(ctx.measureText(creditTxt).width);
-      ctx.fillText(creditTxt, cx, ay);
+      window.__L.creditFit = Math.round(asFit); window.__L.creditW = Math.round(Math.max(...creditLines.map(l=>ctx.measureText(l).width)));
+      window.__L.creditLines = creditLines.length;
+      if(creditLines.length === 1){
+        ctx.fillText(creditLines[0], cx, ay);
+      } else {
+        const lead = asFit*0.58;
+        const ayTop = Math.min(ay - lead, footerTopY - asFit*1.10 - lead);
+        ctx.fillText(creditLines[0], cx, ayTop);
+        ctx.fillText(creditLines[1], cx, ayTop + lead*2);
+      }
       ctx.restore();
     }
   }
