@@ -446,16 +446,43 @@ function measureLines(ctx, lines, maxW, baseSize, family, weight, leading){
   return {items:out, height:total, widest};
 }
 
+// balanced wrap: even line widths, no stretched gaps, and never a lone word on the last line
 function wrapLogical(ctx, text, maxW, size, family, weight){
   ctx.font = `${weight} ${size}px "${family}", serif`;
-  const words = text.split(' ');
-  const rows=[]; let cur='';
-  for(const wd of words){
-    const test = cur ? cur+' '+wd : wd;
-    if(ctx.measureText(test).width <= maxW || !cur) cur = test;
-    else { rows.push(cur); cur = wd; }
+  const words = text.split(/\s+/).filter(Boolean);
+  if(!words.length) return [];
+  const n = words.length;
+  if(n === 1) return [words[0]];
+  const w = words.map(x=>ctx.measureText(x).width);
+  const sp = ctx.measureText(' ').width;
+  const pref=[0]; for(let i=0;i<n;i++) pref.push(pref[i]+w[i]);
+  const span=(i,j)=> pref[j+1]-pref[i] + sp*(j-i);   // words i..j inclusive
+  const INF=1e12;
+  const dp=new Array(n+1).fill(INF), br=new Array(n+1).fill(0);
+  dp[0]=0;
+  for(let j=1;j<=n;j++){
+    for(let i=0;i<j;i++){
+      const sw=span(i,j-1);
+      const single=(j-i===1);
+      if(sw>maxW && !single) continue;          // a single overlong word may overflow, it gets shrunk later
+      const slack=Math.max(0,maxW-sw);
+      const isLast=(j===n);
+      let cost=dp[i] + (isLast ? slack*slack*0.25 : slack*slack);
+      if(isLast && single) cost += 1e9;         // no orphan last line
+      if(cost<dp[j]){ dp[j]=cost; br[j]=i; }
+    }
   }
-  if(cur) rows.push(cur);
+  if(dp[n]>=INF){                              // fall back to greedy if the DP found nothing
+    const rows=[]; let cur='';
+    for(const wd of words){
+      const test = cur ? cur+' '+wd : wd;
+      if(ctx.measureText(test).width <= maxW || !cur) cur = test; else { rows.push(cur); cur = wd; }
+    }
+    if(cur) rows.push(cur);
+    return rows;
+  }
+  const rows=[]; let j=n;
+  while(j>0){ const i=br[j]; rows.unshift(words.slice(i,j).join(' ')); j=i; }
   return rows;
 }
 
@@ -626,26 +653,36 @@ function renderTo(canvas, W, H, img){
     if(!r.blank){
       const baseline = ry + r.size*0.82;
       const al = r.align || S.align;
-      let tx = cx;
-      if(al==='right') tx = area.x + area.w - pad;
-      else if(al==='left') tx = area.x + pad;
-      ctx.font = `${r.weight||700} ${r.size}px "${f.css}", serif`;
-      const bare = r.text.replace(/[\s.,،؛:!؟?"'»«\u061F\u060C]+$/,'');
-      const wBare = ctx.measureText(bare).width;
-      let x0,x1;
-      if(al==='right'){ x1 = tx; x0 = tx - wBare; }
-      else if(al==='left'){ x0 = tx; x1 = tx + wBare; }
-      else { x0 = tx - wBare/2; x1 = tx + wBare/2; }
-      if(S.hl.on && i===hlIdx) drawHighlight(ctx, {x0,x1}, r.size, baseline, hlColor(), S.hl.shape, S.hl.alpha, !isDark(C('card')||'#0a1a30'));
       ctx.save();
       ctx.font = `${r.weight||700} ${r.size}px "${f.css}", serif`;
+      // draw word by word with one fixed gap: even spacing, never stretched to fill the line
+      ctx.direction='ltr';
+      const words=(r.text||'').split(/\s+/).filter(Boolean);
+      const gap=ctx.measureText(' ').width;
+      const wds=words.map(wd=>ctx.measureText(wd).width);
+      const totalW=wds.reduce((a,b)=>a+b,0)+gap*Math.max(0,words.length-1);
+      // Arabic runs right to left: place the first word at the right edge and walk left
+      let xR;
+      if(al==='right') xR = area.x + area.w - pad;
+      else if(al==='left') xR = area.x + pad + totalW;
+      else xR = cx + totalW/2;
+      const x = xR - totalW;
+      // highlight sits on the row's ink, ignoring a trailing punctuation mark
+      let hx1 = x + totalW;
+      const lastW=words.length?words[words.length-1]:'';
+      const lastBare=lastW.replace(/[\s.,،؛:!؟?"'»«\u061F\u060C]+$/,'');
+      if(lastBare!==lastW && words.length){
+        const trimW=ctx.measureText(lastW).width-ctx.measureText(lastBare).width;
+        hx1 -= trimW;
+      }
+      if(S.hl.on && i===hlIdx) drawHighlight(ctx, {x0:x, x1:hx1}, r.size, baseline, hlColor(), S.hl.shape, S.hl.alpha, !isDark(C('card')||'#0a1a30'));
       let rowText = textColor, onHl = false;
       if(S.hl.on && i===hlIdx){ onHl = true; rowText = bestText(hlEffective(), textColor).color; }
       ctx.fillStyle = rowText;
-      ctx.textAlign = al==='right'?'right':(al==='left'?'left':'center');
-      ctx.textBaseline='alphabetic';
+      ctx.textAlign='left'; ctx.textBaseline='alphabetic';
       if(!isDark(C('card')||'#0a1a30') && !onHl){ ctx.shadowColor='rgba(0,0,0,.10)'; ctx.shadowBlur=r.size*0.06; }
-      ctx.fillText(r.text, tx, baseline);
+      let cur=xR;
+      words.forEach((wd,k)=>{ ctx.fillText(wd, cur-wds[k], baseline); cur -= wds[k] + gap; });
       ctx.restore();
     }
     ry += rowH;
