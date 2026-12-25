@@ -623,16 +623,17 @@ function renderTo(canvas, W, H, img){
   const avD = S.showAvatar ? base*(tall ? 0.275 : 0.20) : 0;
   const nameSize = base * (tall ? 0.072 : 0.055);
   const handleSize = nameSize*0.62;
-  const gapA = avD? nameSize*0.55 : 0;
+  const gapA = nameSize*(tall?0.60:0.55);   // air under the avatar, and above the name when there is none
   const gapB = S.showName? handleSize*0.55 : 0;
   const gapQ = nameSize*(tall ? 0.95 : 0.75);
   const footerH = S.showLogo ? nameSize*0.62 : 0;
   // the footer has to read at a glance on a phone, so it gets a hard floor per layout
   const footerSize = Math.max(footerH*0.85, base*(tall?0.052:0.055), Math.min(W,H)*0.030);
+  const footerReserve = footerSize*1.9 + base*0.055;
 
   const headerH = avD + gapA + (S.showName?nameSize*1.25:0) + (S.showHandle?gapB+handleSize*1.3:0);
   const availW = area.w - pad*2;
-  const availQH = area.h - pad*2 - headerH - gapQ - footerH;
+  const availQH = area.h - pad*2 - headerH - gapQ - footerReserve;
 
   // ---- quote layout (auto-fit)
   const logical = S.text.split('\n').map((tx,i)=>{
@@ -724,8 +725,8 @@ function renderTo(canvas, W, H, img){
   const bandPadH = bandOn ? meta.padY*2 : 0;
   const totalH = headerH + gapQ + badgeH + qH + bandPadH + attribH + footerH;
   // the footer owns the bottom of the card: keep the block out of its band
-  const footerReserve = footerSize*1.9 + base*0.055;
-  let y = area.y + (area.h - footerReserve - totalH)/2;
+  // never let the block ride above the card's safe area
+  let y = Math.max(area.y + gapA*0.62, area.y + (area.h - footerReserve - totalH)/2);
 
   // ---- avatar
   const cx = area.x + area.w/2;
@@ -1676,7 +1677,11 @@ function syncUI(){
   const av=$('avatarPrev');
   if(S.profile.avatar){ av.style.backgroundImage=`url(${S.profile.avatar})`; av.style.backgroundSize='cover'; av.textContent=''; }
   else { av.style.backgroundImage=`url(${(LOGO_HEAD&&LOGO_HEAD.src)||'logo-avatar-head.png'})`; av.style.backgroundSize='cover'; av.style.backgroundPosition='center'; av.style.backgroundRepeat='no-repeat'; av.textContent=''; }
-  const clr=$('avatarClear'); if(clr) clr.hidden = !S.profile.avatar;
+  if($('nameOn')) $('nameOn').setAttribute('aria-pressed', S.showName?'true':'false');
+  if($('handleOn')) $('handleOn').setAttribute('aria-pressed', S.showHandle?'true':'false');
+  const mkBtn=$('avatarMark'), noBtn=$('avatarNone');
+  if(mkBtn) mkBtn.setAttribute('aria-pressed', (S.showAvatar && !S.profile.avatar)?'true':'false');
+  if(noBtn) noBtn.setAttribute('aria-pressed', S.showAvatar?'false':'true');
 }
 
 let activeTab='design';
@@ -1755,9 +1760,14 @@ function init(){
   $('colBg1').oninput=e=>{ S.col.bg1=e.target.value; schedule(); };
   $('colBg2').oninput=e=>{ S.col.bg2=e.target.value; schedule(); };
 
-  if($('avatarClear')) $('avatarClear').onclick=()=>{
-    S.profile.avatar=''; currentImg=null; pushHistory(); syncUI(); render(); toast('رجعت علامة مِداد');
+  if($('avatarMark')) $('avatarMark').onclick=()=>{
+    S.profile.avatar=''; S.showAvatar=true; currentImg=null; pushHistory(); syncUI(); render(); toast('علامة مِداد');
   };
+  if($('avatarNone')) $('avatarNone').onclick=()=>{
+    S.showAvatar=false; pushHistory(); syncUI(); render(); toast('اتشالت الصورة');
+  };
+  if($('nameOn')) $('nameOn').onclick=()=>{ S.showName=!S.showName; pushHistory(); syncUI(); render(); };
+  if($('handleOn')) $('handleOn').onclick=()=>{ S.showHandle=!S.showHandle; pushHistory(); syncUI(); render(); };
   $('avatarFile').onchange=e=>{
     const f=e.target.files[0]; if(!f) return;
     const img=new Image();
@@ -1767,7 +1777,7 @@ function init(){
       c.width=c.height=360;
       const cx=c.getContext('2d');
       cx.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,360,360);
-      S.profile.avatar=c.toDataURL('image/jpeg',0.9);
+      S.profile.avatar=c.toDataURL('image/jpeg',0.9); S.showAvatar=true;
       currentImg=new Image(); currentImg.onload=()=>{ pushHistory(); syncUI(); render(); }; currentImg.src=S.profile.avatar;
     }; img.src=fr.result; };
     fr.readAsDataURL(f);
