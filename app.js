@@ -120,9 +120,10 @@ function buildProjects(){
   PROJECTS.forEach(p=>{
     const b=document.createElement('button'); b.type='button'; b.className='chip'; b.textContent=p.name;
     b.onclick=()=>{
-      try{ const st=JSON.parse(p.snap); const keep=S.size; S=st; if(S.lockSize) S.size=keep; }
+      try{ const st=JSON.parse(p.snap); const keep=S.size; S=Object.assign(JSON.parse(JSON.stringify(DEF)),st); S.hl=Object.assign({},DEF.hl,st.hl||{}); S.col=Object.assign({},DEF.col,st.col||{}); S.profile=Object.assign({},DEF.profile,st.profile||{}); if(S.lockSize) S.size=keep; }
       catch(e){ toast('المشروع تالف'); return; }
-      activeTab='design'; syncUI(); render(); history=[snap()]; hIndex=0; saveLocal(); toast('اتفتح: '+p.name);
+      const fixed=normaliseState();
+      activeTab='design'; syncUI(); render(); history=[snap()]; hIndex=0; saveLocal(); toast(fixed?'اتفتح: '+p.name+' (اتصلح نوع البطاقة)':'اتفتح: '+p.name);
     };
     const del=document.createElement('button'); del.type='button'; del.className='qstar'; del.textContent='✕';
     del.setAttribute('aria-label','امسح '+p.name);
@@ -878,6 +879,7 @@ async function loadBank(){
   BANK = BANK.concat(CUSTOM);
   buildQuranIndex();
   refreshLib();
+  if(BANK.length && normaliseState()){ syncUI(); render(); }
 }
 function cats(){
   const set=new Set(['الكل']);
@@ -925,6 +927,25 @@ function buildQuranIndex(){
   QURAN_TEXTS=new Set(BANK.filter(q=>QURAN_CATS.has(q.c)).map(q=>normAr(q.t)));
 }
 function isQuranText(t){ return !!t && QURAN_TEXTS.has(normAr(t)); }
+function findBankItem(t){
+  const n=normAr(t); if(!n) return null;
+  return BANK.find(q=>normAr(q.t)===n) || null;
+}
+// a surah:ayah style source line, e.g. «سورة الشرح: ٥»
+const AYAH_REF=/[:：]\s*[\u0660-\u0669\d]{1,3}\s*$/;
+// Every way into the editor (refresh, saved project, share link) goes through this,
+// so a saved card can never keep a Quran type, badge or surah reference that its
+// text does not deserve.
+function normaliseState(){
+  let changed=false;
+  const it=findBankItem(S.text);
+  const isQ=it ? QURAN_CATS.has(it.c) : isQuranText(S.text);
+  if(S.kind==='ayah' && !isQ){ S.kind=(it && kindForItem(it)) || 'quote'; changed=true; }
+  if(!isQ && AYAH_REF.test(S.attrib||'')){ S.attrib=it ? (it.s||'') : ''; changed=true; }
+  if(S.kind!=='store' && S.info && S.info.type!=='none'){ S.info={type:'none',a:'',b:''}; changed=true; }
+  if(changed) saveLocal();
+  return changed;
+}
 // a Quran label may only ever appear on a verse that came from the Quran bank
 function quranAllowed(){ return S.kind==='ayah' && isQuranText(S.text); }
 function kindForItem(item){
@@ -965,6 +986,7 @@ function decodeDesign(str){
     if(o.hl) S.hl=Object.assign({},S.hl,o.hl);
     if(o.col) S.col=Object.assign({},S.col,o.col);
     if(o.k) S.kind=o.k; if(o.a!==undefined) S.attrib=o.a; if(o.o2) S.orn2=o.o2; if(o.inf) S.info=Object.assign({type:'none',a:'',b:''},o.inf);
+    normaliseState();
     return true;
   }catch(e){ return false; }
 }
@@ -1475,7 +1497,7 @@ let activeTab='design';
 function init(){
   loadLocal();
   try{ if(localStorage.getItem('medad.simple')==='1') document.body.classList.add('simple'); }catch(e){}
-  fetch('fonts.json').then(r=>r.json()).then(m=>{ FONT_MANIFEST=m; return Promise.all([loadFont(S.font),loadFont('cairo'),loadFont('hafs')]); }).then(()=>{ if(S.kind==='ayah' && !isQuranText(S.text)) S.kind='quote'; render(); }).catch(()=>{ render(); });
+  fetch('fonts.json').then(r=>r.json()).then(m=>{ FONT_MANIFEST=m; return Promise.all([loadFont(S.font),loadFont('cairo'),loadFont('hafs')]); }).then(()=>{ if(BANK.length) normaliseState(); render(); }).catch(()=>{ render(); });
 
   document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ activeTab=b.dataset.tab; syncUI(); if(activeTab==='library') refreshLib(); });
 
