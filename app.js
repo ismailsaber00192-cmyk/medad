@@ -559,7 +559,8 @@ function drawHighlight(ctx, box, size, baseline, color, shape, alpha, onLight){
       ctx.quadraticCurveTo(cxm, bot+h*0.04, x0, bot-h*0.02);
       ctx.closePath(); ctx.fill();
     } else {
-      rr(ctx, box.x0-padX, top, w+padX*2, bot-top, (bot-top)*0.34); ctx.fill();
+      // the corner follows the type, not the block: a tall band must not round into a blob
+      rr(ctx, box.x0-padX, top, w+padX*2, bot-top, Math.min((bot-top)*0.34, h*0.30)); ctx.fill();
     }
   } else if(shape==='underline'){
     rr(ctx, box.x0-h*0.1, baseline+h*0.14, w+h*0.2, h*0.15, h*0.075); ctx.fill();
@@ -648,6 +649,7 @@ function renderTo(canvas, W, H, img){
     return {w: inkL + inkR, asc, desc};
   }
 
+  let bandOn = !!S.hl.on;
   const buildRows = (size)=>{
     const out = [];
     logical.forEach((l,li)=>{
@@ -671,39 +673,49 @@ function renderTo(canvas, W, H, img){
     const bandH = blkAsc + blkDesc + padY*2;   // the band is never smaller than this
     const gap = Math.max(2, maxSize*(tall ? 0.05 : 0.07));     // air between two neighbouring bands
     let h=0;
-    out.forEach(r=>{ r.rowH = r.blank ? maxSize*0.4 : Math.max(r.size*S.leading, bandH+gap); h += r.rowH; });
-    const fits = h <= availQH && out.every(r=> r.blank || r.inkW <= availW);
+    out.forEach(r=>{ r.rowH = r.blank ? maxSize*0.4 : r.size*S.leading; h += r.rowH; });
+    // the band wraps the whole quote, so its padding comes out of the height budget
+    const bandPad = bandOn ? padY*2 : 0;
+    const fits = h + bandPad <= availQH && out.every(r=> r.blank || r.inkW <= availW);
     return {rows:out, h, fits, blkAsc, blkDesc, padY, bandH};
   };
 
-  const qCap = (tall ? base*0.40 : Math.min(area.h*0.26, area.w*0.20))*(S.scale/100);
-  let qSize = base*(tall ? 0.118 : 0.082)*(S.scale/100);
-  let rows = [], qH = 0, meta = {blkAsc:0, blkDesc:0, padY:0, bandH:0};
-  for(let guard=0; guard<60; guard++){
-    const lay = buildRows(qSize); rows = lay.rows; qH = lay.h; meta = lay;
-    if(lay.fits) break;
-    qSize *= 0.95;
-    if(qSize < base*0.03) break;
-  }
-  // short quotes grow into the spare height, but keep the same line breaks the fit chose
-  const rowCount = rows.length;
-  for(let guard=0; guard<90; guard++){
-    const next = qSize*1.03;
-    if(next > qCap) break;
-    const lay = buildRows(next);
-    if(!lay.fits) break;
-    qSize = next; rows = lay.rows; qH = lay.h; meta = lay;
-  }
+  const qCap = (tall ? base*0.62 : Math.min(area.h*0.34, area.w*0.26))*(S.scale/100);
+  const qIdeal = base*(tall ? 0.118 : 0.082)*(S.scale/100);
+  const fitQuote = ()=>{
+    let q = qIdeal, best = null;
+    for(let g=0; g<60; g++){
+      const lay = buildRows(q);
+      if(lay.fits){ best = {q, lay}; break; }
+      q *= 0.95;
+      if(q < base*0.03) break;
+    }
+    if(!best) best = {q:base*0.03, lay:buildRows(base*0.03)};
+    for(let g=0; g<90; g++){
+      const next = best.q*1.03;
+      if(next > qCap) break;
+      const lay = buildRows(next);
+      if(!lay.fits) break;
+      best = {q:next, lay};
+    }
+    return best;
+  };
+  let res = fitQuote();
+  // two states only: the whole quote in the band, or the whole quote plain and bigger
+  if(bandOn && res.q < qIdeal*0.62){ bandOn = false; const plain = fitQuote(); if(plain.q > res.q) res = plain; }
+  let qSize = res.q, rows = res.lay.rows, qH = res.lay.h, meta = res.lay;
 
   const KB = KINDS.find(k=>k.id===S.kind) || KINDS[0];
   const badgeOn = !!(KB.badge && (S.kind!=='ayah' || quranAllowed()));
   const badgeBs = Math.max(11, nameSize*0.42);
   const badgeH = badgeOn ? badgeBs*2.15 : 0;
   const attribOn = !!(S.attrib && S.attrib.trim() && !(S.info && S.info.type && S.info.type!=='none'));
-  const attribH = attribOn ? Math.max(11, qSize*0.30)*2.6 : 0;
-  const totalH = headerH + gapQ + badgeH + qH + attribH + footerH;
+  const attribSize = Math.max(11, Math.min(qSize*0.30, base*0.05));
+  const attribH = attribOn ? attribSize*2.9 : 0;
+  const bandPadH = bandOn ? meta.padY*2 : 0;
+  const totalH = headerH + gapQ + badgeH + qH + bandPadH + attribH + footerH;
   // the footer owns the bottom of the card: keep the block out of its band
-  const footerReserve = Math.max(footerH*0.80, base*0.038)*1.7 + base*0.03;
+  const footerReserve = Math.max(footerH*0.80, base*0.038)*1.9 + base*0.055;
   let y = area.y + (area.h - footerReserve - totalH)/2;
 
   // ---- avatar
@@ -770,54 +782,58 @@ function renderTo(canvas, W, H, img){
     }
     y += badgeH;
   }
-  let hlIdx = Math.min(S.hl.line, rows.length-1);
-  if(S.hl.line<0){
-    let best=-1,bestW=0,lastI=-1,lastW=0;
-    rows.forEach((r,i)=>{ if(r.blank) return; ctx.font=`${r.weight||700} ${r.size}px "${f.css}", serif`;
-      const w=ctx.measureText((r.text||'').trim()).width;
-      if(w>bestW){bestW=w;best=i;} lastI=i; lastW=w; });
-    hlIdx = (lastW < bestW*0.55) ? best : lastI;
-    if(hlIdx<0) hlIdx = rows.length-1;
-  }
+  // the band's padding must not eat into the header above it
+  if(bandOn) y += meta.padY*1.1;
+  // lay out every row's ink box first, then draw one band behind the whole quote
+  const geo = [];
   let ry = y;
-  rows.forEach((r,i)=>{
+  rows.forEach(r=>{
     const rowH = r.rowH || (r.blank ? qSize*0.4 : r.size*S.leading);
     if(!r.blank){
-      // the ink box is centred in its row, so the band has the same air above and below
-      const baseline = ry + (rowH - meta.bandH)/2 + meta.blkAsc + meta.padY;
-      const al = r.align || S.align;
       ctx.save();
       ctx.font = `${r.weight||700} ${r.size}px "${f.css}", serif`;
-      // one shaped RTL run: the browser spaces the words, nothing is stretched
       ctx.direction='rtl'; ctx.textAlign='right'; ctx.textBaseline='alphabetic';
       const m = ctx.measureText(r.text);
       const inkL = (m.actualBoundingBoxLeft!=null && isFinite(m.actualBoundingBoxLeft)) ? m.actualBoundingBoxLeft : m.width;
       const inkR = (m.actualBoundingBoxRight!=null && isFinite(m.actualBoundingBoxRight)) ? m.actualBoundingBoxRight : 0;
       const inkW = inkL + inkR;
-      // anchor so the ink sits inside the safe margins
+      const al = r.align || S.align;
       let ax;
       if(al==='right') ax = area.x + area.w - pad;
       else if(al==='left') ax = area.x + pad + inkW;
       else ax = cx + inkW/2;
-      const x0 = ax - inkL, x1 = ax + inkR;
-      // the band is the block's full ink box plus even padding — never clipped to the row
-      const y0 = baseline - meta.blkAsc - meta.padY;
-      const y1 = baseline + meta.blkDesc + meta.padY;
-      if(S.hl.on && i===hlIdx) drawHighlight(ctx, {x0, x1, y0, y1}, r.size, baseline, hlColor(), S.hl.shape, S.hl.alpha, !isDark(C('card')||'#0a1a30'));
-      let rowText = textColor, onHl = false;
-      if(S.hl.on && i===hlIdx){ onHl = true; rowText = bestText(hlEffective(), textColor).color; }
-      ctx.fillStyle = rowText;
-      if(!isDark(C('card')||'#0a1a30') && !onHl){ ctx.shadowColor='rgba(0,0,0,.10)'; ctx.shadowBlur=r.size*0.06; }
-      ctx.fillText(r.text, ax, baseline);
+      // the ink sits optically centred in its own line box
+      const baseline = ry + (rowH + r.asc - r.desc)/2;
+      geo.push({r, ax, baseline, x0:ax-inkL, x1:ax+inkR});
       ctx.restore();
     }
     ry += rowH;
   });
+  if(bandOn && geo.length){
+    const padX = meta.padY*0.60;
+    const bx0 = Math.min(...geo.map(g=>g.x0)) - padX;
+    const bx1 = Math.max(...geo.map(g=>g.x1)) + padX;
+    const by0 = geo[0].baseline - meta.blkAsc - meta.padY;
+    const by1 = geo[geo.length-1].baseline + meta.blkDesc + meta.padY;
+    drawHighlight(ctx, {x0:bx0, x1:bx1, y0:by0, y1:by1}, qSize, geo[geo.length-1].baseline, hlColor(),
+      S.hl.shape||'swipe', (S.hl.alpha==null?0.55:S.hl.alpha), !isDark(C('card')||'#0a1a30'));
+  }
+  const hlInk = bandOn ? bestText(hlEffective(), textColor).color : null;
+  geo.forEach(g=>{
+    const r = g.r;
+    ctx.save();
+    ctx.font = `${r.weight||700} ${r.size}px "${f.css}", serif`;
+    ctx.direction='rtl'; ctx.textAlign='right'; ctx.textBaseline='alphabetic';
+    ctx.fillStyle = hlInk || textColor;
+    if(!isDark(C('card')||'#0a1a30') && !hlInk){ ctx.shadowColor='rgba(0,0,0,.10)'; ctx.shadowBlur=r.size*0.06; }
+    ctx.fillText(r.text, g.ax, g.baseline);
+    ctx.restore();
+  });
 
   // ---- attribution
   if(S.attrib && S.attrib.trim() && !(S.info && S.info.type && S.info.type!=='none')){
-    const as = Math.max(11, qSize*0.30);
-    const ay = ry + as*1.5;
+    const as = attribSize;
+    const ay = ry + (bandOn ? meta.padY*1.15 : 0) + as*1.65;
     if(ay < area.y + area.h - footerH*1.3){
       ctx.save();
       ctx.font = `500 ${as}px "Cairo", sans-serif`;
