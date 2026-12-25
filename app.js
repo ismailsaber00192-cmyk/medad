@@ -48,14 +48,14 @@ const TEMPLATES = [
 ];
 
 const PRESETS = [
-  {id:'classic',  label:'كلاسيك',    tpl:'white',   font:'aref',       hl:'auto'},
-  {id:'night',    label:'ليلي',      tpl:'night',   font:'vibes',      hl:'auto'},
-  {id:'royalgold',label:'ذهبي ملكي', tpl:'gold',    font:'lalezar',    hl:'auto'},
-  {id:'typo',     label:'تايبوجرافي',tpl:'typo',    font:'rakkas',     hl:'auto'},
-  {id:'naskh',    label:'نسخ أنيق',  tpl:'naskh',   font:'notonaskh',  hl:'auto'},
-  {id:'ramadan',  label:'رمضان',     tpl:'ramadan', font:'amiri',      hl:'auto'},
-  {id:'pink',     label:'وردي حديث', tpl:'pink',    font:'cairo',      hl:'auto'},
-  {id:'emerald',  label:'زمردي',     tpl:'emerald', font:'aref',       hl:'auto'}
+  {id:'classic',  label:'ورق ناصع',   tpl:'white',   font:'aref',       hl:'auto'},
+  {id:'night',    label:'هدوء داكن',  tpl:'night',   font:'vibes',      hl:'auto'},
+  {id:'royalgold',label:'عزّ وإشراق', tpl:'gold',    font:'lalezar',    hl:'auto'},
+  {id:'typo',     label:'حرف طليق',   tpl:'typo',    font:'rakkas',     hl:'auto'},
+  {id:'naskh',    label:'سطر كتابي',  tpl:'naskh',   font:'notonaskh',  hl:'auto'},
+  {id:'ramadan',  label:'هلال ودفء',  tpl:'ramadan', font:'amiri',      hl:'auto'},
+  {id:'pink',     label:'زهر يانع',   tpl:'pink',    font:'cairo',      hl:'auto'},
+  {id:'emerald',  label:'مخمل أخضر',  tpl:'emerald', font:'aref',       hl:'auto'}
 ];
 
 const HL_TINT = {
@@ -627,6 +627,8 @@ function renderTo(canvas, W, H, img){
   const gapB = S.showName? handleSize*0.55 : 0;
   const gapQ = nameSize*(tall ? 0.95 : 0.75);
   const footerH = S.showLogo ? nameSize*0.62 : 0;
+  // the footer has to read at a glance on a phone, so it gets a hard floor per layout
+  const footerSize = Math.max(footerH*0.85, base*(tall?0.052:0.055), Math.min(W,H)*0.030);
 
   const headerH = avD + gapA + (S.showName?nameSize*1.25:0) + (S.showHandle?gapB+handleSize*1.3:0);
   const availW = area.w - pad*2;
@@ -716,12 +718,13 @@ function renderTo(canvas, W, H, img){
   const badgeBs = Math.max(11, nameSize*0.42);
   const badgeH = badgeOn ? badgeBs*2.15 : 0;
   const attribOn = !!(S.attrib && S.attrib.trim() && !(S.info && S.info.type && S.info.type!=='none'));
-  const attribSize = Math.max(11, Math.min(qSize*0.30, base*0.05));
+  // the credit stays the bigger, separate line above the store footer
+  const attribSize = Math.max(11, Math.min(qSize*0.30, base*0.05), footerSize*1.10);
   const attribH = attribOn ? attribSize*2.9 : 0;
   const bandPadH = bandOn ? meta.padY*2 : 0;
   const totalH = headerH + gapQ + badgeH + qH + bandPadH + attribH + footerH;
   // the footer owns the bottom of the card: keep the block out of its band
-  const footerReserve = Math.max(footerH*0.80, base*0.038)*1.9 + base*0.055;
+  const footerReserve = footerSize*1.9 + base*0.055;
   let y = area.y + (area.h - footerReserve - totalH)/2;
 
   // ---- avatar
@@ -916,7 +919,7 @@ function renderTo(canvas, W, H, img){
   if(S.showLogo){
     ctx.save();
     ctx.globalAlpha=.88;
-    ctx.font = `600 ${Math.max(footerH*0.80, base*(tall?0.046:0.038))}px "Cairo", sans-serif`;
+    ctx.font = `600 ${footerSize}px "Cairo", sans-serif`;
     ctx.textAlign='center'; ctx.textBaseline='middle';
     // the line must read on a navy card as well as a white one
     ctx.fillStyle = isDark(C('card')||C('bg1')||'#0a1a30') ? '#EFE3C6' : '#33425A';
