@@ -637,8 +637,12 @@ function renderTo(canvas, W, H, img){
     const m = ctx.measureText(r.text);
     const inkL = (m.actualBoundingBoxLeft!=null && isFinite(m.actualBoundingBoxLeft)) ? m.actualBoundingBoxLeft : m.width;
     const inkR = (m.actualBoundingBoxRight!=null && isFinite(m.actualBoundingBoxRight)) ? m.actualBoundingBoxRight : 0;
-    const asc = (m.actualBoundingBoxAscent!=null && isFinite(m.actualBoundingBoxAscent)) ? m.actualBoundingBoxAscent : r.size*0.80;
-    const desc = (m.actualBoundingBoxDescent!=null && isFinite(m.actualBoundingBoxDescent)) ? m.actualBoundingBoxDescent : r.size*0.30;
+    let asc = (m.actualBoundingBoxAscent!=null && isFinite(m.actualBoundingBoxAscent)) ? m.actualBoundingBoxAscent : r.size*0.80;
+    let desc = (m.actualBoundingBoxDescent!=null && isFinite(m.actualBoundingBoxDescent)) ? m.actualBoundingBoxDescent : r.size*0.30;
+    // Chrome under-reports deep Arabic tails (ي ج ح) on shaped RTL runs, so the band
+    // gets a floor plus a margin: the highlight must clear the descender, not cut it
+    asc = Math.max(asc, r.size*0.66);
+    desc = Math.max(desc, r.size*0.27)*1.14;
     return {w: inkL + inkR, asc, desc};
   }
 
@@ -670,7 +674,7 @@ function renderTo(canvas, W, H, img){
     return {rows:out, h, fits, blkAsc, blkDesc, padY, bandH};
   };
 
-  const qCap = (tall ? base*0.26 : Math.min(area.h*0.26, area.w*0.20))*(S.scale/100);
+  const qCap = (tall ? base*0.32 : Math.min(area.h*0.26, area.w*0.20))*(S.scale/100);
   let qSize = base*(tall ? 0.118 : 0.082)*(S.scale/100);
   let rows = [], qH = 0, meta = {blkAsc:0, blkDesc:0, padY:0, bandH:0};
   for(let guard=0; guard<60; guard++){
@@ -880,7 +884,7 @@ function renderTo(canvas, W, H, img){
   if(S.showLogo){
     ctx.save();
     ctx.globalAlpha=.88;
-    ctx.font = `600 ${Math.max(footerH*0.62, base*0.028)}px "Cairo", sans-serif`;
+    ctx.font = `600 ${Math.max(footerH*0.80, base*0.038)}px "Cairo", sans-serif`;
     ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle=C('handle');
     const t2 = tpl();
     const inset = (t2.orn==='frame'||t2.orn==='double') ? Math.min(area.w,area.h)*0.085 : pad*0.72;
