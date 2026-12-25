@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798169534';   // stamped at deploy time, shown in the UI
+const BUILD='1798169822';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -714,6 +714,10 @@ function renderTo(canvas, W, H, img){
   const badgeH0 = badgeOn0 ? Math.max(11, nameSize*0.42)*2.15 : 0;
   const attribOn0 = !!(S.attrib && S.attrib.trim() && !(S.info && S.info.type && S.info.type!=='none'));
   const attribReserve = attribOn0 ? Math.max(11, Math.max(base*0.05, footerSize*1.10))*2.2 : 0;
+  // the brand's corner: the quote may pass BELOW the mark's top only if it stays to the
+  // right of the mark's box — so the fit shrinks the type instead of capping every size
+  const wmG0 = wmGeom(area);
+  const markTop = wmG0.y0 - wmG0.edgeGap;
   const bottomLimit = footerTopY - Math.max(base*0.02, gapQ*0.30);
   const availQH = Math.max(base*0.10, bottomLimit - attribReserve - badgeH0 - topMin - headerH - idRowH - gapQ);
 
@@ -765,7 +769,11 @@ function renderTo(canvas, W, H, img){
     out.forEach(r=>{ r.rowH = r.blank ? maxSize*0.4 : r.size*S.leading; h += r.rowH; });
     // the band wraps the whole quote, so its padding comes out of the height budget
     const bandPad = bandOn ? padY*2 : 0;
-    const fits = h + bandPad <= availQH && out.every(r=> r.blank || r.inkW <= availW);
+    const blockBottom = (topMin + bottomLimit + h + bandPad)/2;   // centred placement
+    const reachesCorner = blockBottom > markTop;
+    const cxq = area.x + area.w/2;
+    const clearOfMark = out.every(r=> r.blank || (cxq - r.inkW/2) >= (wmG0.x1 + maxSize*0.10));
+    const fits = h + bandPad <= availQH && out.every(r=> r.blank || r.inkW <= availW) && (!reachesCorner || clearOfMark);
     return {rows:out, h, fits, blkAsc, blkDesc, padY, bandH};
   };
 
@@ -948,6 +956,8 @@ function renderTo(canvas, W, H, img){
     }
     ry += rowH;
   });
+  window.__L.lines = geo.map(g=>({y0:Math.round(g.baseline-g.r.size*0.92), y1:Math.round(g.baseline+g.r.size*0.30),
+    x0:Math.round(g.x0), x1:Math.round(g.x1)}));
   let bandTop=null, bandBot=null;
   if(bandOn && geo.length){
     const padX = meta.padY*0.60;
@@ -966,16 +976,22 @@ function renderTo(canvas, W, H, img){
     // the brand's corner is reserved: the band is clipped above the mark, at every size
     const wmG = wmGeom(area);
     const clipTop = area.y+clipIn*0.5;
-    const clipBot = Math.min(area.y+area.h-clipIn, wmG.y0 - wmG.edgeGap);
+    const clipBot = area.y+area.h-clipIn;   // the corner is carved out by the notch below, not by a straight cut
     window.__L = Object.assign(window.__L||{}, {bandY0:Math.round(by0), bandY1:Math.round(by1), bandClipBot:Math.round(clipBot), wmTop:Math.round(wmG.y0), wmLeft:Math.round(wmG.x0), bandMarkGap:Math.round(wmG.y0 - by1)});
     ctx.save();
-    rr(ctx, cx0, clipTop, cx1-cx0, Math.max(1,clipBot-clipTop), base*0.02); ctx.clip();
+    // clip = the content box minus the brand's corner (even-odd), so the band never enters
+    // the mark's box but can still run full width past it
+    ctx.beginPath();
+    rr(ctx, cx0, clipTop, cx1-cx0, Math.max(1,clipBot-clipTop), base*0.02);
+    ctx.rect(wmG.x0, wmG.y0, wmG.x1-wmG.x0, wmG.y1-wmG.y0);
+    ctx.clip('evenodd');
     drawHighlight(ctx, {x0:bx0, x1:bx1, y0:by0, y1:by1, maxRx}, qSize, geo[geo.length-1].baseline, hlColor(),
       S.hl.shape||'swipe', (S.hl.alpha==null?0.55:S.hl.alpha), !isDark(C('card')||'#0a1a30'));
     ctx.restore();
     // where the band actually ends: the clip may have cut it above the mark's corner
     bandTop = by0; bandBot = Math.min(by1, clipBot);
     window.__L.bandY1 = Math.round(bandBot);
+    window.__L.markBox = {x0:Math.round(wmG.x0),y0:Math.round(wmG.y0),x1:Math.round(wmG.x1),y1:Math.round(wmG.y1)};
   }
   const hlInk = bandOn ? bestText(hlEffective(), textColor).color : null;
   geo.forEach(g=>{
