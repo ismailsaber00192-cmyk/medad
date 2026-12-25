@@ -407,16 +407,18 @@ function drawKindFrame(ctx, card, kind){
       ctx.closePath(); ctx.fill();
     });
   } else if(kind==='hadith'){
-    // open corner brackets and a pointed tab on the top edge
-    const i=m*0.030, arm=m*0.072;
+    // doubled corner brackets: open, so it never reads as the closed scripture rule
+    const i=m*0.030, arm=m*0.074, arm2=m*0.044, off=m*0.015;
+    const corners=[[x+i,y+i,1,1],[x+w-i,y+i,-1,1],[x+i,y+h-i,1,-1],[x+w-i,y+h-i,-1,-1]];
     ctx.globalAlpha=.62; ctx.lineWidth=Math.max(1.8,w*0.0028);
-    [[x+i,y+i,1,1],[x+w-i,y+i,-1,1],[x+i,y+h-i,1,-1],[x+w-i,y+h-i,-1,-1]].forEach(([px,py,dx,dy])=>{
+    corners.forEach(([px,py,dx,dy])=>{
       ctx.beginPath(); ctx.moveTo(px,py+dy*arm); ctx.lineTo(px,py); ctx.lineTo(px+dx*arm,py); ctx.stroke();
     });
-    const tw=m*0.050, ty=y+i;
-    ctx.globalAlpha=.8;
-    ctx.beginPath(); ctx.moveTo(x+w/2-tw,ty); ctx.lineTo(x+w/2,ty-tw*0.6); ctx.lineTo(x+w/2+tw,ty); ctx.stroke();
-    ctx.beginPath(); ctx.arc(x+w/2, ty+tw*0.62, Math.max(1.2,tw*0.09), 0, 7); ctx.fill();
+    ctx.globalAlpha=.34; ctx.lineWidth=Math.max(1,w*0.0014);
+    corners.forEach(([px,py,dx,dy])=>{
+      const qx=px-dx*off, qy=py-dy*off;
+      ctx.beginPath(); ctx.moveTo(qx,qy+dy*arm2); ctx.lineTo(qx,qy); ctx.lineTo(qx+dx*arm2,qy); ctx.stroke();
+    });
   }
   ctx.restore();
 }
