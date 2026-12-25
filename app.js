@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798167112';   // stamped at deploy time, shown in the UI
+const BUILD='1798167494';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -675,7 +675,9 @@ function renderTo(canvas, W, H, img){
   // frame line, the store footer owns the bottom band, the credit sits above it
   const framed = (t.orn==='frame' || t.orn==='double');
   const frameIn = Math.min(W,H)*0.055 + Math.max(6, base*0.014);   // inner frame line + clear air, on every template
-  const footerInset = Math.max(pad*0.72, base*0.062) + footerSize*0.30;
+  // the frame line is inset by a fraction of the card's own HEIGHT at the bottom, so the
+  // footer clears it on tall cards too (a story's inner line is far higher than a square's)
+  const footerInset = Math.max(pad*0.72, area.h*0.055 + footerSize*0.30);
   const footerBaseY = area.y + area.h - footerInset - base*0.022;
   const footerTopY = footerBaseY - footerSize*0.62;
   const topMin = area.y + frameIn + Math.max(gapA*0.85, pad*0.30);
