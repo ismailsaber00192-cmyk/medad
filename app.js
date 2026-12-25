@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798167494';   // stamped at deploy time, shown in the UI
+const BUILD='1798167835';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -268,7 +268,9 @@ function drawOrn2(ctx, W, H, area, quoteY, qs){
       ctx.lineTo(A.x+A.w/2,yy+w*0.07); ctx.lineTo(A.x+A.w/2-w*0.07,yy); ctx.closePath(); ctx.fill();
     }
   } else if(kind==='arch'){
-    const r=m*0.15, cy=A.y+m*0.10;
+    // same by-construction inset as the crescent: the arch's crown sits below the inner frame line
+    const fiY=A.h*0.055;
+    const r=Math.min(A.w,A.h)*0.15, cy=A.y+fiY+r*1.12+Math.max(4,m*0.006);   // r*1.12: the outer arc is the tallest
     ctx.beginPath(); ctx.arc(A.x+A.w/2, cy, r, Math.PI*1.05, Math.PI*1.95); ctx.stroke();
     ctx.globalAlpha=.3; ctx.beginPath(); ctx.arc(A.x+A.w/2, cy, r*1.12, Math.PI*1.08, Math.PI*1.92); ctx.stroke();
   } else if(kind==='dots'){
@@ -391,8 +393,8 @@ function drawOrnaments(ctx,x,y,w,h){
   } else if(o==='crescent'){
     ctx.globalAlpha=.5; ctx.strokeStyle=a; ctx.lineWidth=Math.max(1.6,w*0.0026);
     // the crescent sits inside the inner frame line, in the top corner, clear of the centred avatar
-    const fi=Math.min(w,h)*0.055, r=Math.min(w,h)*0.030;
-    const cx=x+w*0.84, cy=y+fi+r+Math.max(6,Math.min(w,h)*0.012);
+    const fiY=h*0.055, r=Math.min(w,h)*0.030;
+    const cx=x+w*0.84, cy=y+fiY+r+Math.max(6,Math.min(w,h)*0.012);
     ctx.beginPath(); ctx.arc(cx,cy,r,0.6,Math.PI*2-0.6); ctx.stroke();
     ctx.beginPath(); ctx.arc(cx+r*0.35,cy-r*0.1,r*0.8,Math.PI*0.9,Math.PI*2.1,true); ctx.stroke();
     ctx.globalAlpha=.85; ctx.beginPath(); ctx.arc(cx+r*1.9,cy-r*0.3,r*0.16,0,7); ctx.fillStyle=a; ctx.fill();
@@ -1089,7 +1091,7 @@ function renderTo(canvas, W, H, img){
     ctx.restore();
   }
   drawWatermark(ctx, area, pad);
-  const fi2 = Math.min(area.w,area.h)*0.055;
+  const fi2 = area.h*0.055;
   ctx.save(); rr(ctx, area.x+fi2, area.y+fi2, area.w-fi2*2, area.h-fi2*2, Math.max(4,(area.r||base*0.02)*0.6)); ctx.clip();
   drawOrn2(ctx, W, H, area, y, qSize);
   ctx.restore();
