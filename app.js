@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798174975';   // stamped at deploy time, shown in the UI
+const BUILD='1798175452';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -820,7 +820,10 @@ function renderTo(canvas, W, H, img){
       if(r.size>maxSize) maxSize=r.size;
     });
     if(!maxSize) maxSize=size;
-    const padY = maxSize*(tall ? 0.10 : 0.14); // even padding above and below the ink
+    // the band's padding is also the gap to the category label above it: keep a floor so the
+    // band can never crowd that label as the band grows
+    const badgeGap = badgeOn0 ? Math.max(base*0.022, Math.max(11, nameSize*0.42)*0.75) : 0;
+    const padY = Math.max(maxSize*(tall ? 0.10 : 0.14), badgeGap);
     const bandH = blkAsc + blkDesc + padY*2;   // the band is never smaller than this
     const gap = Math.max(2, maxSize*(tall ? 0.05 : 0.07));     // air between two neighbouring bands
     let h=0;
@@ -967,7 +970,7 @@ function renderTo(canvas, W, H, img){
   window.__L = Object.assign(window.__L||{}, {textColor:textColor, textRatio:+contrastRatio(textColor, C('card')||C('bg1')||'#0a1a30').toFixed(2)});
   const K = KINDS.find(k=>k.id===S.kind) || KINDS[0];
   if(badgeOn){
-    const bs = badgeBs;
+    const bs = Math.max(badgeBs, Math.max(12, base*0.030));   // the label must read at any size
     const by = y + badgeH*0.44;
     {
       ctx.save();
@@ -979,6 +982,7 @@ function renderTo(canvas, W, H, img){
         ctx.globalAlpha=1; ctx.fillStyle=C('card');
         rr(ctx, cx-bw/2-bs*0.75, by-bs*0.92, bw+bs*1.5, bs*1.84, bs*0.35); ctx.fill();
       }
+      window.__L = Object.assign(window.__L||{}, {badgeBox:{y0:Math.round(by-bs*0.62), y1:Math.round(by+bs*0.38), size:Math.round(bs)}});
       ctx.globalAlpha=.95; ctx.fillStyle=inkOn(C('accent'));
       ctx.fillText(K.badge, cx, by);
       ctx.globalAlpha=.32; ctx.strokeStyle=C('accent'); ctx.lineWidth=Math.max(1, bs*0.07);
@@ -986,7 +990,9 @@ function renderTo(canvas, W, H, img){
       ctx.beginPath(); ctx.moveTo(cx-bw/2-bs*0.95, by); ctx.lineTo(cx-bw/2-bs*0.95-bs*1.6, by); ctx.stroke();
       ctx.restore();
     }
-    y += badgeH;
+    // the band's top must clear the category label: reserve the gap in the layout, not after
+    const _badgeGap = Math.max(base*0.030, Math.max(11, nameSize*0.42)*0.90);
+    y += badgeH + (bandOn ? _badgeGap : 0);
   }
   // the band's padding must not eat into the header above it
   // balanced air: the band sits optically between the header above and the credit below
@@ -2034,6 +2040,8 @@ function syncUI(){
   }
   if(orow) [...orow.children].forEach(b=>b.setAttribute('aria-pressed', b.dataset.orn===S.orn2?'true':'false'));
   $('hlOn').setAttribute('aria-pressed', S.hl.on?'true':'false');
+  // the label and the drawn band must never disagree: one source of truth (S.hl.on), both read it
+  $('hlOn').textContent = S.hl.on ? 'التظليل شغال' : 'التظليل مقفول';
   $('hlColor').value=hlColor();
   $('scale').value=S.scale; $('scaleNote').textContent=arNum(S.scale)+'٪ من الحجم';
   $('leading').value=Math.round(S.leading*100); $('leadingNote').textContent=arNum(Math.round(S.leading*100))+'٪';
