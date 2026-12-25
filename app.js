@@ -1,6 +1,6 @@
 /* مِداد — استوديو الاقتباسات | Elgaml Store */
 'use strict';
-const BUILD='1798176162';   // stamped at deploy time, shown in the UI
+const BUILD='1798176352';   // stamped at deploy time, shown in the UI
 
 /* ============================ data ============================ */
 const SIZES = [
@@ -765,7 +765,8 @@ function renderTo(canvas, W, H, img){
     ctx.restore();
     creditLinesNeeded = Math.max(1, Math.min(6, n));
   }
-  const zoneExtra = creditLinesNeeded>1 ? (creditLinesNeeded-1)*creditMin*1.30 : 0;
+  // reserve the credit's lines AND a real gap above them, so the band can never crowd the credit
+  const zoneExtra = creditLinesNeeded>1 ? ((creditLinesNeeded-1)*creditMin*1.30 + creditMin*0.95) : 0;
   const footerZoneTop = markTop - zoneGap - zoneExtra;
   const bottomLimit = Math.min(footerTopY - zoneGap, footerZoneTop);
   // on a short card the band, the credit and the footer have very little room: reserve the
@@ -1138,13 +1139,13 @@ function renderTo(canvas, W, H, img){
     const as = attribSize;
     // the credit sits a clear line above the store footer, never on it
     // the credit keeps a real gap above the footer: on a 630-tall card the old reserve left ~13px
-    const ayMax = footerTopY - Math.max(base*0.050, as*0.85) - as*0.55;
+    const ayMax = footerTopY - Math.max(base*0.030, as*0.60) - as*0.50;
     const ayBase = (lay==='row' && rowTopY!=null) ? (rowTopY + rowBlockH + gapQ*0.55 + as*0.62)
                                                   : (ry + (bandOn ? meta.padY*1.15 : 0) + as*1.65);
     // the credit sits a clear line below the band AND a clear line above the footer: push it
     // down to the band's gap when the block is short, then clamp it above the footer
     const bandBotC = (bandOn && bandBot!=null) ? bandBot : null;
-    const ayFloor = bandBotC!=null ? (bandBotC + as*1.15) : ayBase;
+    const ayFloor = bandBotC!=null ? (bandBotC + as*1.40) : ayBase;
     const ay = Math.max(Math.min(ayBase, ayMax), Math.min(ayFloor, ayMax));
     if(ay + as*0.7 < footerTopY){
       ctx.save();
