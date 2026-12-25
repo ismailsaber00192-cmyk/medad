@@ -783,7 +783,8 @@ function renderTo(canvas, W, H, img){
     y += badgeH;
   }
   // the band's padding must not eat into the header above it
-  if(bandOn) y += meta.padY*1.1;
+  // balanced air: the band sits optically between the header above and the credit below
+  if(bandOn) y += meta.padY*1.95;
   // lay out every row's ink box first, then draw one band behind the whole quote
   const geo = [];
   let ry = y;
